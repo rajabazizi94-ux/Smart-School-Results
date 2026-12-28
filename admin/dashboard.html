@@ -1,0 +1,568 @@
+
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Dashboard | Smart School</title>
+
+<style>
+*{box-sizing:border-box}
+
+body{
+ margin:0;
+ font-family:Arial,sans-serif;
+ background:#f1f4f9;
+ color:#182943;
+}
+
+.sidebar{
+ position:fixed;
+ left:0;top:0;
+ width:245px;
+ height:100vh;
+ background:#101d35;
+ color:white;
+ padding:22px 15px;
+ overflow-y:auto;
+}
+
+.brand{
+ text-align:center;
+ padding:15px 5px 25px;
+ border-bottom:1px solid #34445d;
+}
+
+.brand h2{color:#e4bd68;margin:8px 0}
+.brand p{font-size:11px;color:#c5cedb}
+
+.menu-title{
+ font-size:11px;
+ color:#9eabc0;
+ margin:25px 10px 10px;
+}
+
+.nav{
+ display:block;
+ width:100%;
+ text-align:left;
+ padding:13px 12px;
+ margin:5px 0;
+ border:0;
+ border-radius:7px;
+ background:transparent;
+ color:#e5eaf1;
+ font-size:14px;
+ cursor:pointer;
+}
+
+.nav:hover,.nav.active{
+ background:#d6ad55;
+ color:#101d35;
+}
+
+.main{
+ margin-left:245px;
+ padding:25px;
+}
+
+.topbar{
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ gap:12px;
+ background:white;
+ padding:18px;
+ border-radius:12px;
+ box-shadow:0 3px 12px #00000008;
+}
+
+.topbar h2{margin:0;font-size:20px}
+
+.admin-info{
+ color:#68768a;
+ font-size:12px;
+ margin-top:6px;
+}
+
+.logout{
+ background:#b83232;
+ color:white;
+ border:0;
+ padding:11px 17px;
+ border-radius:7px;
+ cursor:pointer;
+}
+
+.welcome{
+ margin:25px 0;
+ background:linear-gradient(120deg,#14243e,#284a70);
+ color:white;
+ padding:25px;
+ border-radius:13px;
+}
+
+.welcome h2{margin-top:0}
+.welcome p{color:#e0e7f0;font-size:14px}
+
+.section-title{
+ margin:25px 0 15px;
+ font-size:18px;
+}
+
+.stats{
+ display:grid;
+ grid-template-columns:repeat(3,1fr);
+ gap:15px;
+}
+
+.stat{
+ background:white;
+ padding:20px;
+ border-radius:11px;
+ box-shadow:0 3px 12px #00000008;
+ border-left:4px solid #d6ad55;
+}
+
+.stat .icon{font-size:25px}
+.stat h3{font-size:27px;margin:12px 0 5px}
+.stat p{color:#718096;font-size:13px;margin:0}
+
+.modules{
+ display:grid;
+ grid-template-columns:repeat(3,1fr);
+ gap:15px;
+}
+
+.module{
+ background:white;
+ padding:20px;
+ border-radius:11px;
+ cursor:pointer;
+ border:1px solid #e4e9f0;
+}
+
+.module:hover{
+ border-color:#d6ad55;
+ transform:translateY(-2px);
+}
+
+.module .icon{font-size:27px}
+.module h3{font-size:15px;margin:12px 0 6px}
+.module p{font-size:12px;color:#778397;line-height:1.5}
+
+#message{
+ margin-top:15px;
+ font-size:13px;
+ color:#64748b;
+}
+
+.footer{
+ text-align:center;
+ margin-top:35px;
+ font-size:12px;
+ color:#8b95a5;
+}
+
+@media(max-width:850px){
+ .sidebar{width:190px}
+ .main{margin-left:190px;padding:15px}
+ .stats,.modules{grid-template-columns:repeat(2,1fr)}
+}
+
+@media(max-width:550px){
+ .sidebar{
+  position:relative;
+  width:100%;
+  height:auto;
+  padding:12px;
+ }
+ .brand{padding:5px;border:0}
+ .sidebar .menu-title{display:none}
+ .nav{
+  display:inline-block;
+  width:auto;
+  font-size:12px;
+  padding:9px;
+ }
+ .main{margin-left:0;padding:13px}
+ .stats,.modules{grid-template-columns:1fr 1fr}
+ .stat{padding:13px}
+ .stat h3{font-size:22px}
+ .topbar h2{font-size:16px}
+ .welcome{padding:18px}
+}
+
+</style>
+</head>
+
+<body>
+
+<aside class="sidebar">
+
+ <div class="brand">
+  <div style="font-size:35px">🎓</div>
+  <h2>SMART SCHOOL</h2>
+  <p>RESULTS MANAGEMENT SYSTEM</p>
+ </div>
+
+ <div class="menu-title">MAIN MENU</div>
+
+ <button class="nav active" onclick="showSection('dashboard')">
+  🏠 Dashboard
+ </button>
+
+ <div class="menu-title">SCHOOL MANAGEMENT</div>
+
+ <button class="nav" onclick="showSection('students')">
+  👨‍🎓 Students
+ </button>
+
+ <button class="nav" onclick="showSection('teachers')">
+  👨‍🏫 Teachers
+ </button>
+
+ <button class="nav" onclick="showSection('classes')">
+  🏫 Classes
+ </button>
+
+ <button class="nav" onclick="showSection('subjects')">
+  📚 Subjects
+ </button>
+
+ <div class="menu-title">EXAMINATION MANAGEMENT</div>
+
+ <button class="nav" onclick="showSection('examinations')">
+  📝 Examinations
+ </button>
+
+ <button class="nav" onclick="showSection('results')">
+  📊 Results
+ </button>
+
+ <button class="nav" onclick="showSection('submissions')">
+  📥 Teacher Submissions
+ </button>
+
+ <div class="menu-title">SYSTEM</div>
+
+ <button class="nav" onclick="showSection('settings')">
+  ⚙️ Settings
+ </button>
+
+</aside>
+
+<main class="main">
+
+ <div class="topbar">
+  <div>
+   <h2>Admin Dashboard</h2>
+   <div class="admin-info" id="adminEmail">
+    Checking account...
+   </div>
+  </div>
+
+  <button class="logout" id="logoutBtn">
+   Logout
+  </button>
+ </div>
+
+ <section id="dashboardSection">
+
+  <div class="welcome">
+   <h2>Welcome, <span id="adminName">Administrator</span>!</h2>
+   <p>
+    Karibu kwenye Smart School Results Management System.
+    Simamia taarifa za shule na matokeo ya wanafunzi.
+   </p>
+  </div>
+
+  <h3 class="section-title">School Overview</h3>
+
+  <div class="stats">
+
+   <div class="stat">
+    <div class="icon">👨‍🎓</div>
+    <h3 id="studentsCount">--</h3>
+    <p>Registered Students</p>
+   </div>
+
+   <div class="stat">
+    <div class="icon">👨‍🏫</div>
+    <h3 id="teachersCount">--</h3>
+    <p>Teachers</p>
+   </div>
+
+   <div class="stat">
+    <div class="icon">🏫</div>
+    <h3 id="classesCount">--</h3>
+    <p>Classes</p>
+   </div>
+
+   <div class="stat">
+    <div class="icon">📚</div>
+    <h3 id="subjectsCount">--</h3>
+    <p>Subjects</p>
+   </div>
+
+   <div class="stat">
+    <div class="icon">📝</div>
+    <h3 id="examsCount">--</h3>
+    <p>Examinations</p>
+   </div>
+
+   <div class="stat">
+    <div class="icon">📥</div>
+    <h3 id="submissionsCount">--</h3>
+    <p>Submissions</p>
+   </div>
+
+  </div>
+
+  <h3 class="section-title">Management Modules</h3>
+
+  <div class="modules">
+
+   <div class="module" onclick="showSection('students')">
+    <div class="icon">👨‍🎓</div>
+    <h3>Student Management</h3>
+    <p>Register and manage Form I–VI students.</p>
+   </div>
+
+   <div class="module" onclick="showSection('teachers')">
+    <div class="icon">👨‍🏫</div>
+    <h3>Teacher Management</h3>
+    <p>Register teachers and assign subjects.</p>
+   </div>
+
+   <div class="module" onclick="showSection('classes')">
+    <div class="icon">🏫</div>
+    <h3>Class Management</h3>
+    <p>Manage classes from Form I to Form VI.</p>
+   </div>
+
+   <div class="module" onclick="showSection('subjects')">
+    <div class="icon">📚</div>
+    <h3>Subject Management</h3>
+    <p>Manage school subjects.</p>
+   </div>
+
+   <div class="module" onclick="showSection('examinations')">
+    <div class="icon">📝</div>
+    <h3>Examinations</h3>
+    <p>Create and manage school examinations.</p>
+   </div>
+
+   <div class="module" onclick="showSection('results')">
+    <div class="icon">📊</div>
+    <h3>Results Management</h3>
+    <p>Manage examination results and reports.</p>
+   </div>
+
+  </div>
+
+ </section>
+
+ <section id="otherSection" style="display:none">
+
+  <h2 id="sectionHeading">Management</h2>
+
+  <div class="stat" style="margin-top:20px">
+   <h3 id="sectionName">Module</h3>
+   <p id="sectionDescription">
+    This module will be developed in the next stage.
+   </p>
+  </div>
+
+  <button class="logout"
+   style="margin-top:20px;background:#14243d"
+   onclick="showSection('dashboard')">
+   ← Back to Dashboard
+  </button>
+
+ </section>
+
+ <div id="message">Loading system...</div>
+
+ <div class="footer">
+  SMART SCHOOL RESULTS MANAGEMENT SYSTEM
+  <br>Secondary School Form I–VI
+ </div>
+
+</main>
+
+<script type="module">
+
+import { auth, db } from "../firebase.js";
+
+import {
+ onAuthStateChanged,
+ signOut
+} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
+
+import {
+ doc,
+ getDoc,
+ collection,
+ getDocs
+} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
+
+const message = document.getElementById("message");
+
+let authorized = false;
+
+onAuthStateChanged(auth, async (user) => {
+
+ if (!user) {
+  window.location.href = "../index.html";
+  return;
+ }
+
+ try {
+
+  const userRef = doc(db,"users",user.uid);
+  const userSnap = await getDoc(userRef);
+
+  if (!userSnap.exists()) {
+   await signOut(auth);
+   window.location.href = "../index.html";
+   return;
+  }
+
+  const data = userSnap.data();
+
+  if (data.role !== "admin" || data.active !== true) {
+   await signOut(auth);
+   window.location.href = "../index.html";
+   return;
+  }
+
+  authorized = true;
+
+  document.getElementById("adminEmail").textContent =
+   user.email || "Administrator";
+
+  document.getElementById("adminName").textContent =
+   data.name || "Administrator";
+
+  message.textContent = "System connected successfully.";
+
+  await loadStatistics();
+
+ } catch(error) {
+
+  message.textContent =
+   "Error loading dashboard: " + error.message;
+
+ }
+
+});
+
+async function countDocuments(collectionName) {
+
+ const snapshot = await getDocs(
+  collection(db,collectionName)
+ );
+
+ return snapshot.size;
+
+}
+
+async function loadStatistics() {
+
+ try {
+
+  const names = [
+   "students",
+   "teachers",
+   "classes",
+   "subjects",
+   "examinations",
+   "submissions"
+  ];
+
+  const values = await Promise.all(
+   names.map(name => countDocuments(name))
+  );
+
+  const elements = [
+   "studentsCount",
+   "teachersCount",
+   "classesCount",
+   "subjectsCount",
+   "examsCount",
+   "submissionsCount"
+  ];
+
+  elements.forEach((id,index) => {
+   document.getElementById(id).textContent =
+    values[index];
+  });
+
+ } catch(error) {
+
+  message.textContent =
+   "Statistics error: " + error.message;
+
+ }
+
+}
+
+document.getElementById("logoutBtn")
+.addEventListener("click", async () => {
+
+ if (!authorized) return;
+
+ await signOut(auth);
+
+ window.location.href = "../index.html";
+
+});
+
+window.showSection = function(section) {
+
+ const sections = {
+  dashboard: ["Dashboard",""],
+  students: ["Student Management","Manage Form I–VI student records."],
+  teachers: ["Teacher Management","Register teachers and assign subjects."],
+  classes: ["Class Management","Manage Form I–VI classes."],
+  subjects: ["Subject Management","Manage school subjects."],
+  examinations: ["Examinations","Create and manage examinations."],
+  results: ["Results Management","Manage results and reports."],
+  submissions: ["Teacher Submissions","Review teacher-submitted marks."],
+  settings: ["System Settings","Manage school system settings."]
+ };
+
+ if (!sections[section]) return;
+
+ document.querySelectorAll(".nav").forEach(button => {
+  button.classList.remove("active");
+ });
+
+ if (section === "dashboard") {
+
+  document.getElementById("dashboardSection").style.display = "block";
+  document.getElementById("otherSection").style.display = "none";
+
+ } else {
+
+  document.getElementById("dashboardSection").style.display = "none";
+  document.getElementById("otherSection").style.display = "block";
+
+  document.getElementById("sectionHeading").textContent =
+   sections[section][0];
+
+  document.getElementById("sectionName").textContent =
+   sections[section][0];
+
+  document.getElementById("sectionDescription").textContent =
+   sections[section][1];
+
+ }
+
+};
+
+</script>
+
+</body>
+</html>
