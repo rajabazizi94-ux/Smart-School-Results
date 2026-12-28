@@ -1,0 +1,239 @@
+
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart School Results System</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: linear-gradient(135deg,#101d35,#203d65);
+  padding: 20px;
+}
+
+.login-card {
+  width: 100%;
+  max-width: 420px;
+  background: white;
+  padding: 32px 25px;
+  border-radius: 18px;
+  box-shadow: 0 15px 40px rgba(0,0,0,.25);
+}
+
+.logo {
+  text-align: center;
+  font-size: 48px;
+}
+
+h2 {
+  text-align: center;
+  color: #14243d;
+  margin-bottom: 5px;
+}
+
+.subtitle {
+  text-align: center;
+  color: #777;
+  font-size: 13px;
+  margin-bottom: 28px;
+}
+
+label {
+  display: block;
+  margin: 15px 0 7px;
+  font-weight: bold;
+  color: #263750;
+  font-size: 14px;
+}
+
+input {
+  width: 100%;
+  padding: 14px;
+  border: 1px solid #ccd3df;
+  border-radius: 9px;
+  font-size: 15px;
+  outline: none;
+}
+
+input:focus {
+  border-color: #d6ad55;
+}
+
+button {
+  width: 100%;
+  margin-top: 24px;
+  padding: 15px;
+  border: none;
+  border-radius: 9px;
+  background: #d6ad55;
+  color: #14243d;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: .6;
+}
+
+#message {
+  text-align: center;
+  margin-top: 16px;
+  font-size: 14px;
+  color: #c0392b;
+}
+
+.footer {
+  text-align: center;
+  margin-top: 25px;
+  font-size: 12px;
+  color: #888;
+}
+</style>
+</head>
+
+<body>
+
+<div class="login-card">
+
+  <div class="logo">🎓</div>
+
+  <h2>SMART SCHOOL</h2>
+
+  <div class="subtitle">
+    RESULTS MANAGEMENT SYSTEM
+    <br>
+    SECONDARY SCHOOL FORM I - VI
+  </div>
+
+  <form id="loginForm">
+
+    <label>Email Address</label>
+    <input
+      type="email"
+      id="email"
+      placeholder="Enter your email"
+      required
+    >
+
+    <label>Password</label>
+    <input
+      type="password"
+      id="password"
+      placeholder="Enter your password"
+      required
+    >
+
+    <button type="submit" id="loginBtn">
+      LOGIN
+    </button>
+
+  </form>
+
+  <div id="message"></div>
+
+  <div class="footer">
+    Smart School Results Management System
+  </div>
+
+</div>
+
+<script type="module">
+
+import { auth, db } from "./firebase.js";
+
+import {
+  signInWithEmailAndPassword,
+  signOut
+} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
+
+import {
+  doc,
+  getDoc
+} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
+
+const form = document.getElementById("loginForm");
+const message = document.getElementById("message");
+const button = document.getElementById("loginBtn");
+
+form.addEventListener("submit", async (e) => {
+
+  e.preventDefault();
+
+  message.style.color = "#555";
+  message.textContent = "Please wait...";
+
+  button.disabled = true;
+
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
+
+  try {
+
+    const result = await signInWithEmailAndPassword(
+      auth,
+      email,
+      password
+    );
+
+    const userRef = doc(db, "users", result.user.uid);
+    const userSnap = await getDoc(userRef);
+
+    if (!userSnap.exists()) {
+      throw new Error("Account haijasajiliwa kwenye mfumo.");
+    }
+
+    const userData = userSnap.data();
+
+    if (userData.active !== true) {
+      throw new Error("Akaunti yako haijawezeshwa.");
+    }
+
+    const role = userData.role;
+
+    const pages = {
+      admin: "./admin/dashboard.html",
+      academic: "./academic/dashboard.html",
+      teacher: "./teacher/dashboard.html",
+      headmaster: "./headmaster/dashboard.html"
+    };
+
+    if (!pages[role]) {
+      throw new Error("Aina ya akaunti haijatambuliwa.");
+    }
+
+    window.location.href = pages[role];
+
+  } catch (error) {
+
+    await signOut(auth).catch(() => {});
+
+    message.style.color = "#c0392b";
+    message.textContent =
+      error.code === "auth/invalid-credential"
+        ? "Email au password si sahihi."
+        : error.message;
+
+  } finally {
+
+    button.disabled = false;
+
+  }
+
+});
+
+</script>
+
+</body>
+</html>
