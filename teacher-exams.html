@@ -1,0 +1,299 @@
+
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Teacher Exams | Smart School</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;padding:15px;
+ background:#f1f5f9;
+ font-family:Arial,sans-serif;
+ color:#172033;
+}
+.container{max-width:950px;margin:auto}
+.card{
+ background:white;padding:18px;
+ border-radius:10px;margin-bottom:16px;
+ box-shadow:0 2px 8px #0000000d;
+}
+h2{color:#17365d}
+h3{margin-top:0}
+button{
+ padding:11px 16px;
+ border:0;border-radius:6px;
+ background:#2563eb;color:white;
+ cursor:pointer;margin-top:10px;
+}
+.exam{
+ border:1px solid #dbe3ed;
+ padding:15px;border-radius:8px;
+ margin-top:12px;
+}
+.status{
+ display:inline-block;
+ padding:5px 10px;
+ background:#dcfce7;
+ color:#166534;
+ border-radius:5px;
+ font-size:12px;
+}
+.small{font-size:13px;color:#64748b}
+.error{color:#dc2626}
+.empty{padding:15px;background:#f8fafc;border-radius:7px}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<h2>SMART SCHOOL</h2>
+<p>Teacher Examination Dashboard</p>
+
+<div class="card">
+<h3>👨‍🏫 Taarifa za Mwalimu</h3>
+<p id="teacherName">Inapakia taarifa...</p>
+<p id="teacherClasses"></p>
+<p id="teacherSubjects"></p>
+</div>
+
+<div class="card">
+<h3>📝 Mitihani Iliyo Wazi</h3>
+<p class="small">
+Hapa utaona mitihani ambayo Admin ameifungua na madarasa pamoja na masomo yako.
+</p>
+
+<div id="examList">Inapakia mitihani...</div>
+</div>
+
+<button id="refreshBtn">Refresh Taarifa</button>
+<button id="logoutBtn" style="background:#dc2626">
+Logout
+</button>
+
+</div>
+
+<script type="module">
+
+import {auth,db} from "./firebase.js";
+
+import {
+ onAuthStateChanged,
+ signOut
+} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
+
+import {
+ doc,
+ getDoc,
+ getDocs,
+ collection
+} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
+
+const teacherName=document.getElementById("teacherName");
+const teacherClasses=document.getElementById("teacherClasses");
+const teacherSubjects=document.getElementById("teacherSubjects");
+const examList=document.getElementById("examList");
+
+let currentUser=null;
+let teacherData=null;
+
+onAuthStateChanged(auth,async(user)=>{
+
+ if(!user){
+  location.href="./teacher-dashboard.html";
+  return;
+ }
+
+ currentUser=user;
+
+ await loadDashboard();
+
+});
+
+async function loadDashboard(){
+
+ examList.innerHTML="Inapakia mitihani...";
+
+ try{
+
+  const userSnap=await getDoc(doc(db,"users",currentUser.uid));
+
+  if(!userSnap.exists() ||
+     userSnap.data().role!=="teacher" ||
+     userSnap.data().active!==true){
+
+   alert("Akaunti yako ya ualimu haijaidhinishwa au haijawashwa.");
+   await signOut(auth);
+   location.href="./teacher-dashboard.html";
+   return;
+  }
+
+  const teacherSnap=await getDoc(
+   doc(db,"teachers",currentUser.uid)
+  );
+
+  if(!teacherSnap.exists()){
+   examList.innerHTML=
+    '<div class="empty">Taarifa za mwalimu hazijapatikana. Wasiliana na Admin.</div>';
+   return;
+  }
+
+  teacherData=teacherSnap.data();
+
+  teacherName.innerHTML=
+   "<b>Jina:</b> "+escapeHtml(teacherData.fullName||"Mwalimu");
+
+  teacherClasses.innerHTML=
+   "<b>Madarasa:</b> "+escapeHtml(displayValue(teacherData.classes));
+
+  teacherSubjects.innerHTML=
+   "<b>Masomo:</b> "+escapeHtml(displayValue(teacherData.subjects));
+
+  await loadExams();
+
+ }catch(error){
+
+  examList.innerHTML=
+   '<p class="error">Tatizo la kupakia taarifa: '+
+   escapeHtml(error.message)+'</p>';
+
+ }
+
+}
+
+async function loadExams(){
+
+ const [examSnap,subjectSnap]=await Promise.all([
+  getDocs(collection(db,"examinations")),
+  getDocs(collection(db,"examSubjects"))
+ ]);
+
+ const exams=[];
+ const examSubjects=[];
+
+ examSnap.forEach(d=>{
+  exams.push({id:d.id,...d.data()});
+ });
+
+ subjectSnap.forEach(d=>{
+  examSubjects.push({id:d.id,...d.data()});
+ });
+
+ const teacherClassNames=normaliseList(teacherData.classes);
+ const teacherSubjectNames=normaliseList(teacherData.subjects);
+
+ const openExams=exams.filter(e=>e.status==="open");
+
+ let html="";
+
+ openExams.forEach(exam=>{
+
+  const relevantRecords=examSubjects.filter(record=>{
+
+   if(record.examId!==exam.id)return false;
+
+   const classMatch=teacherClassNames.some(name=>
+    normalise(name)===normalise(record.className)
+   );
+
+   if(!classMatch)return false;
+
+   const assignedSubjects=normaliseList(record.subjectNames);
+
+   return assignedSubjects.some(subject=>
+    teacherSubjectNames.some(teacherSubject=>
+     normalise(subject)===normalise(teacherSubject)
+    )
+   );
+
+  });
+
+  if(relevantRecords.length===0)return;
+
+  html+=`
+   <div class="exam">
+
+    <h3>${escapeHtml(exam.name||"Mtihani")}</h3>
+
+    <p><b>Mwaka:</b> ${escapeHtml(exam.academicYear||"")}</p>
+    <p><b>Term:</b> ${escapeHtml(exam.term||"")}</p>
+    <p><b>Aina:</b> ${escapeHtml(exam.examType||"")}</p>
+
+    <span class="status">OPEN</span>
+
+    <h4>Madarasa na Masomo Yako</h4>
+
+    ${relevantRecords.map(record=>`
+     <p>
+      <b>${escapeHtml(record.className)}</b><br>
+      Masomo: ${escapeHtml((record.subjectNames||[]).join(", "))}
+     </p>
+    `).join("")}
+
+   </div>
+  `;
+
+ });
+
+ if(!html){
+  examList.innerHTML=`
+   <div class="empty">
+    Hakuna mtihani ulio wazi unaohusisha madarasa na masomo yako kwa sasa.
+   </div>
+  `;
+ }else{
+  examList.innerHTML=html;
+ }
+
+}
+
+function normalise(value){
+ return String(value??"").trim().toLowerCase();
+}
+
+function normaliseList(value){
+
+ if(Array.isArray(value)){
+  return value.map(x=>String(x).trim()).filter(Boolean);
+ }
+
+ if(typeof value==="string"){
+  return value.split(/[,;\n]+/)
+   .map(x=>x.trim())
+   .filter(Boolean);
+ }
+
+ return [];
+
+}
+
+function displayValue(value){
+ const list=normaliseList(value);
+ return list.length?list.join(", "):"Haijawekwa";
+}
+
+function escapeHtml(value){
+ return String(value??"").replace(/[&<>"']/g,char=>({
+  "&":"&amp;",
+  "<":"&lt;",
+  ">":"&gt;",
+  '"':"&quot;",
+  "'":"&#039;"
+ }[char]));
+}
+
+document.getElementById("refreshBtn").addEventListener("click",()=>{
+ if(currentUser)loadDashboard();
+});
+
+document.getElementById("logoutBtn").addEventListener("click",async()=>{
+ await signOut(auth);
+ location.href="./teacher-dashboard.html";
+});
+
+</script>
+</body>
+</html>
