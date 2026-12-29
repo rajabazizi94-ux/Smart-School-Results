@@ -1,0 +1,251 @@
+
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Student Management</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial;background:#eef2f7;color:#172b45}
+header{background:#101d35;color:white;padding:18px}
+header h2{margin:0}
+.container{max-width:900px;margin:20px auto;padding:15px}
+.card{background:white;padding:20px;border-radius:12px;margin-bottom:20px;box-shadow:0 3px 12px #0001}
+h3{color:#172b45;margin-top:0}
+input,select,button{width:100%;padding:12px;margin:7px 0;border:1px solid #ccd3dd;border-radius:7px;font-size:15px}
+button{background:#172b45;color:white;border:0;font-weight:bold}
+button:disabled{opacity:.6}
+.back{display:inline-block;color:white;margin-top:10px}
+.message{padding:10px;border-radius:6px;margin:10px 0}
+.success{background:#d8f5df;color:#145c29}
+.error{background:#ffe0e0;color:#8b1717}
+table{width:100%;border-collapse:collapse}
+th,td{padding:10px;border-bottom:1px solid #ddd;text-align:left}
+.table-wrap{overflow-x:auto}
+</style>
+</head>
+<body>
+
+<header>
+<h2>🎓 SMART SCHOOL</h2>
+<p>Student Management System</p>
+<a class="back" href="dashboard.html">← Back to Dashboard</a>
+</header>
+
+<div class="container">
+
+<div class="card">
+<h3>➕ Register New Student</h3>
+
+<form id="studentForm">
+
+<label>Admission Number</label>
+<input id="admissionNo" required placeholder="Mfano: S001/2026">
+
+<label>Student Full Name</label>
+<input id="fullName" required placeholder="Jina kamili la mwanafunzi">
+
+<label>Gender</label>
+<select id="gender" required>
+<option value="">Select Gender</option>
+<option value="Male">Male</option>
+<option value="Female">Female</option>
+</select>
+
+<label>Class</label>
+<select id="className" required>
+<option value="">Select Class</option>
+<option>Form One</option>
+<option>Form Two</option>
+<option>Form Three</option>
+<option>Form Four</option>
+<option>Form Five</option>
+<option>Form Six</option>
+</select>
+
+<label>Academic Year</label>
+<input id="academicYear" required placeholder="2027">
+
+<button id="saveBtn" type="submit">SAVE STUDENT</button>
+</form>
+
+<div id="message"></div>
+</div>
+
+<div class="card">
+<h3>📚 Registered Students</h3>
+<input id="search" placeholder="Search by name or admission number...">
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>Admission No.</th>
+<th>Full Name</th>
+<th>Gender</th>
+<th>Class</th>
+<th>Year</th>
+</tr>
+</thead>
+<tbody id="studentList">
+<tr><td colspan="5">Loading...</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+
+</div>
+
+<script type="module">
+import { auth, db } from "../firebase.js";
+
+import {
+onAuthStateChanged,
+signOut
+} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
+
+import {
+collection,
+addDoc,
+getDocs,
+query,
+where,
+serverTimestamp,
+doc,
+getDoc
+} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
+
+const form = document.getElementById("studentForm");
+const message = document.getElementById("message");
+const studentList = document.getElementById("studentList");
+const saveBtn = document.getElementById("saveBtn");
+const search = document.getElementById("search");
+
+let students = [];
+
+onAuthStateChanged(auth, async (user) => {
+  if (!user) {
+    location.href = "../index.html";
+    return;
+  }
+
+  try {
+    const userSnap = await getDoc(doc(db, "users", user.uid));
+
+    if (!userSnap.exists() ||
+        userSnap.data().role !== "admin" ||
+        userSnap.data().active !== true) {
+      await signOut(auth);
+      location.href = "../index.html";
+      return;
+    }
+
+    loadStudents();
+  } catch (error) {
+    message.innerHTML = "Imeshindikana kuthibitisha Admin: " + error.message;
+    message.className = "message error";
+  }
+});
+
+async function loadStudents() {
+  studentList.innerHTML = "<tr><td colspan='5'>Loading...</td></tr>";
+
+  try {
+    const snapshot = await getDocs(collection(db, "students"));
+    students = snapshot.docs.map(d => d.data());
+    displayStudents(students);
+  } catch (error) {
+    studentList.innerHTML =
+      "<tr><td colspan='5'>Error: " + error.message + "</td></tr>";
+  }
+}
+
+function displayStudents(data) {
+  studentList.innerHTML = "";
+
+  if (data.length === 0) {
+    studentList.innerHTML =
+      "<tr><td colspan='5'>No students registered yet.</td></tr>";
+    return;
+  }
+
+  data.forEach(student => {
+    const tr = document.createElement("tr");
+
+    [
+      student.admissionNo,
+      student.fullName,
+      student.gender,
+      student.className,
+      student.academicYear
+    ].forEach(value => {
+      const td = document.createElement("td");
+      td.textContent = value || "";
+      tr.appendChild(td);
+    });
+
+    studentList.appendChild(tr);
+  });
+}
+
+form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+
+  saveBtn.disabled = true;
+  saveBtn.textContent = "SAVING...";
+
+  const admissionNo = document.getElementById("admissionNo").value.trim();
+  const fullName = document.getElementById("fullName").value.trim();
+  const gender = document.getElementById("gender").value;
+  const className = document.getElementById("className").value;
+  const academicYear = document.getElementById("academicYear").value.trim();
+
+  try {
+    const duplicateQuery = query(
+      collection(db, "students"),
+      where("admissionNo", "==", admissionNo)
+    );
+
+    const duplicate = await getDocs(duplicateQuery);
+
+    if (!duplicate.empty) {
+      throw new Error("Admission Number hii tayari imesajiliwa.");
+    }
+
+    await addDoc(collection(db, "students"), {
+      admissionNo,
+      fullName,
+      gender,
+      className,
+      academicYear,
+      createdAt: serverTimestamp()
+    });
+
+    message.textContent = "Mwanafunzi amesajiliwa kikamilifu!";
+    message.className = "message success";
+
+    form.reset();
+    await loadStudents();
+
+  } catch (error) {
+    message.textContent = error.message;
+    message.className = "message error";
+  } finally {
+    saveBtn.disabled = false;
+    saveBtn.textContent = "SAVE STUDENT";
+  }
+});
+
+search.addEventListener("input", () => {
+  const term = search.value.toLowerCase();
+
+  displayStudents(students.filter(s =>
+    (s.fullName || "").toLowerCase().includes(term) ||
+    (s.admissionNo || "").toLowerCase().includes(term)
+  ));
+});
+</script>
+
+</body>
+</html>
