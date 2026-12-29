@@ -1,4 +1,5 @@
 
+
 <!DOCTYPE html>
 <html lang="sw">
 <head>
@@ -192,7 +193,6 @@ body{
  .topbar h2{font-size:16px}
  .welcome{padding:18px}
 }
-
 </style>
 </head>
 
@@ -209,45 +209,45 @@ body{
  <div class="menu-title">MAIN MENU</div>
 
  <button class="nav active" onclick="showSection('dashboard')">
-  🏠 Dashboard
+ 🏠 Dashboard
  </button>
 
  <div class="menu-title">SCHOOL MANAGEMENT</div>
 
- <button class="nav" onclick="showSection('students')">
-  👨‍🎓 Students
+ <button class="nav" onclick="openStudents()">
+ 👨‍🎓 Students
  </button>
 
  <button class="nav" onclick="showSection('teachers')">
-  👨‍🏫 Teachers
+ 👨‍🏫 Teachers
  </button>
 
  <button class="nav" onclick="showSection('classes')">
-  🏫 Classes
+ 🏫 Classes
  </button>
 
  <button class="nav" onclick="showSection('subjects')">
-  📚 Subjects
+ 📚 Subjects
  </button>
 
  <div class="menu-title">EXAMINATION MANAGEMENT</div>
 
  <button class="nav" onclick="showSection('examinations')">
-  📝 Examinations
+ 📝 Examinations
  </button>
 
  <button class="nav" onclick="showSection('results')">
-  📊 Results
+ 📊 Results
  </button>
 
  <button class="nav" onclick="showSection('submissions')">
-  📥 Teacher Submissions
+ 📥 Teacher Submissions
  </button>
 
  <div class="menu-title">SYSTEM</div>
 
  <button class="nav" onclick="showSection('settings')">
-  ⚙️ Settings
+ ⚙️ Settings
  </button>
 
 </aside>
@@ -262,9 +262,7 @@ body{
    </div>
   </div>
 
-  <button class="logout" id="logoutBtn">
-   Logout
-  </button>
+  <button class="logout" id="logoutBtn">Logout</button>
  </div>
 
  <section id="dashboardSection">
@@ -272,8 +270,8 @@ body{
   <div class="welcome">
    <h2>Welcome, <span id="adminName">Administrator</span>!</h2>
    <p>
-    Karibu kwenye Smart School Results Management System.
-    Simamia taarifa za shule na matokeo ya wanafunzi.
+   Karibu kwenye Smart School Results Management System.
+   Simamia taarifa za shule na matokeo ya wanafunzi.
    </p>
   </div>
 
@@ -323,7 +321,7 @@ body{
 
   <div class="modules">
 
-   <div class="module" onclick="showSection('students')">
+   <div class="module" onclick="openStudents()">
     <div class="icon">👨‍🎓</div>
     <h3>Student Management</h3>
     <p>Register and manage Form I–VI students.</p>
@@ -370,7 +368,7 @@ body{
   <div class="stat" style="margin-top:20px">
    <h3 id="sectionName">Module</h3>
    <p id="sectionDescription">
-    This module will be developed in the next stage.
+   This module will be developed in the next stage.
    </p>
   </div>
 
@@ -385,8 +383,8 @@ body{
  <div id="message">Loading system...</div>
 
  <div class="footer">
-  SMART SCHOOL RESULTS MANAGEMENT SYSTEM
-  <br>Secondary School Form I–VI
+ SMART SCHOOL RESULTS MANAGEMENT SYSTEM
+ <br>Secondary School Form I–VI
  </div>
 
 </main>
@@ -508,22 +506,26 @@ async function loadStatistics() {
 
 }
 
-document.getElementById("logoutBtn")
-.addEventListener("click", async () => {
+window.openStudents = function() {
 
- if (!authorized) return;
+ if (!authorized) {
+  message.textContent = "Please wait, verifying Admin account...";
+  return;
+ }
 
- await signOut(auth);
+ window.location.href = "students.html";
 
- window.location.href = "../index.html";
-
-});
+};
 
 window.showSection = function(section) {
 
+ if (section === "students") {
+  window.openStudents();
+  return;
+ }
+
  const sections = {
   dashboard: ["Dashboard",""],
-  students: ["Student Management","Manage Form I–VI student records."],
   teachers: ["Teacher Management","Register teachers and assign subjects."],
   classes: ["Class Management","Manage Form I–VI classes."],
   subjects: ["Subject Management","Manage school subjects."],
@@ -561,6 +563,17 @@ window.showSection = function(section) {
  }
 
 };
+
+document.getElementById("logoutBtn")
+.addEventListener("click", async () => {
+
+ if (!authorized) return;
+
+ await signOut(auth);
+
+ window.location.href = "../index.html";
+
+});
 
 </script>
 
