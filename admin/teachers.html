@@ -1,0 +1,414 @@
+
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Teacher Management | Smart School</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ padding:15px;
+ background:#f1f5f9;
+ font-family:Arial,sans-serif;
+ color:#172033;
+}
+.container{max-width:1100px;margin:auto}
+.header{
+ background:#17345f;color:white;
+ padding:20px;border-radius:12px;
+ margin-bottom:20px;
+}
+.card{
+ background:white;padding:18px;
+ border-radius:12px;margin-bottom:18px;
+ box-shadow:0 3px 12px #0001;
+}
+button{
+ border:0;padding:10px 13px;
+ border-radius:6px;color:white;
+ cursor:pointer;margin:3px;
+}
+.approve{background:#15803d}
+.edit{background:#2563eb}
+.return{background:#d97706}
+.reject{background:#dc2626}
+.refresh{background:#475569}
+input,textarea{
+ width:100%;padding:11px;
+ border:1px solid #cbd5e1;
+ border-radius:7px;margin:6px 0 12px;
+ font-size:15px;
+}
+textarea{min-height:70px}
+label{font-weight:bold}
+table{width:100%;border-collapse:collapse}
+th,td{
+ padding:11px;border-bottom:1px solid #e2e8f0;
+ text-align:left;vertical-align:top;
+}
+th{background:#eff6ff}
+.table-wrap{overflow-x:auto}
+.status{
+ display:inline-block;padding:5px 9px;
+ border-radius:20px;background:#e2e8f0;
+ font-size:12px;font-weight:bold;
+}
+#message{margin:12px 0;padding:12px;border-radius:7px}
+.modal{
+ display:none;position:fixed;inset:0;
+ background:#0008;overflow:auto;
+ padding:20px;z-index:10;
+}
+.modal-content{
+ background:white;max-width:550px;
+ margin:30px auto;padding:22px;
+ border-radius:12px;
+}
+.close{background:#64748b}
+@media(max-width:600px){
+ body{padding:8px}
+ .card{padding:12px}
+ th,td{font-size:13px}
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<div class="header">
+<h2>SMART SCHOOL</h2>
+<h3>Teacher Management</h3>
+<p>Usimamizi na uthibitisho wa walimu</p>
+</div>
+
+<div class="card">
+<h3>Maombi ya Walimu</h3>
+<button class="refresh" id="refreshBtn">Refresh</button>
+<div id="message">Inapakia taarifa...</div>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>Jina</th>
+<th>Check Number</th>
+<th>Masomo</th>
+<th>Madarasa</th>
+<th>Status</th>
+<th>Vitendo</th>
+</tr>
+</thead>
+<tbody id="teacherList"></tbody>
+</table>
+</div>
+</div>
+
+</div>
+
+<!-- EDIT MODAL -->
+<div class="modal" id="editModal">
+<div class="modal-content">
+<h3>Hariri Taarifa za Mwalimu</h3>
+
+<form id="editForm">
+<input type="hidden" id="editUid">
+
+<label>Jina Kamili</label>
+<input id="editName" required>
+
+<label>TSC Number</label>
+<input id="editTsc">
+
+<label>Check Number</label>
+<input id="editCheck">
+
+<label>Namba ya Simu</label>
+<input id="editPhone" required>
+
+<label>Email</label>
+<input id="editEmail" type="email" required>
+
+<label>Masomo</label>
+<textarea id="editSubjects" required></textarea>
+
+<label>Madarasa</label>
+<textarea id="editClasses" required></textarea>
+
+<button type="submit" class="approve">Hifadhi Mabadiliko</button>
+<button type="button" class="close" id="closeModal">Funga</button>
+</form>
+</div>
+</div>
+
+<script type="module">
+
+import {auth,db} from "../firebase.js";
+
+import {
+ onAuthStateChanged,
+ signOut
+} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
+
+import {
+ doc,getDoc,getDocs,collection,
+ updateDoc,setDoc,serverTimestamp
+} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
+
+const list=document.getElementById("teacherList");
+const message=document.getElementById("message");
+const modal=document.getElementById("editModal");
+
+let applications=[];
+
+function showMessage(text,success=false){
+ message.style.display="block";
+ message.style.background=success?"#dcfce7":"#fee2e2";
+ message.style.color=success?"#166534":"#991b1b";
+ message.textContent=text;
+}
+
+function safe(value){
+ return String(value??"").replace(/[&<>"']/g,c=>({
+ "&":"&amp;","<":"&lt;",">":"&gt;",
+ '"':"&quot;","'":"&#39;"
+ })[c]);
+}
+
+onAuthStateChanged(auth,async user=>{
+ if(!user){
+  location.href="../index.html";
+  return;
+ }
+
+ try{
+  const adminRef=await getDoc(doc(db,"users",user.uid));
+
+  if(!adminRef.exists()
+    || adminRef.data().role!=="admin"
+    || adminRef.data().active!==true){
+   await signOut(auth);
+   location.href="../index.html";
+   return;
+  }
+
+  await loadTeachers();
+
+ }catch(error){
+  showMessage("Imeshindikana kuthibitisha Admin: "+error.message);
+ }
+});
+
+async function loadTeachers(){
+ list.innerHTML="";
+ showMessage("Inapakia maombi ya walimu...");
+
+ try{
+  const snapshot=await getDocs(collection(db,"teacherApplications"));
+
+  applications=snapshot.docs.map(d=>({
+   id:d.id,...d.data()
+  }));
+
+  applications.sort((a,b)=>{
+   const order={
+    pending:0,returned:1,resubmitted:2,
+    approved:3,rejected:4
+   };
+   return (order[a.status]??5)-(order[b.status]??5);
+  });
+
+  if(applications.length===0){
+   list.innerHTML="<tr><td colspan='6'>Hakuna maombi ya walimu.</td></tr>";
+   showMessage("Hakuna maombi kwa sasa.",true);
+   return;
+  }
+
+  applications.forEach(t=>{
+   const row=document.createElement("tr");
+
+   row.innerHTML=`
+    <td>
+     <b>${safe(t.fullName)}</b><br>
+     ${safe(t.email)}<br>
+     ${safe(t.phone)}
+    </td>
+    <td>${safe(t.checkNumber||"-")}</td>
+    <td>${safe(t.subjects)}</td>
+    <td>${safe(t.classes)}</td>
+    <td><span class="status">${safe(t.status)}</span></td>
+    <td>
+     <button class="edit" data-action="edit" data-id="${safe(t.id)}">Edit</button>
+     <button class="approve" data-action="approve" data-id="${safe(t.id)}">Approve</button>
+     <button class="return" data-action="return" data-id="${safe(t.id)}">Return</button>
+     <button class="reject" data-action="reject" data-id="${safe(t.id)}">Reject</button>
+    </td>
+   `;
+
+   list.appendChild(row);
+  });
+
+  showMessage("Maombi "+applications.length+" yamepatikana.",true);
+
+ }catch(error){
+  showMessage("Hitilafu: "+error.message);
+ }
+}
+
+list.addEventListener("click",async e=>{
+ const button=e.target.closest("button[data-action]");
+ if(!button)return;
+
+ const id=button.dataset.id;
+ const action=button.dataset.action;
+ const teacher=applications.find(t=>t.id===id);
+
+ if(!teacher)return;
+
+ if(action==="edit"){
+  document.getElementById("editUid").value=id;
+  document.getElementById("editName").value=teacher.fullName||"";
+  document.getElementById("editTsc").value=teacher.tscNumber||"";
+  document.getElementById("editCheck").value=teacher.checkNumber||"";
+  document.getElementById("editPhone").value=teacher.phone||"";
+  document.getElementById("editEmail").value=teacher.email||"";
+  document.getElementById("editSubjects").value=teacher.subjects||"";
+  document.getElementById("editClasses").value=teacher.classes||"";
+  modal.style.display="block";
+  return;
+ }
+
+ if(action==="approve"){
+  if(!confirm("Unathibitisha mwalimu huyu?"))return;
+
+  try{
+   const user=auth.currentUser;
+
+   await setDoc(doc(db,"users",id),{
+    role:"teacher",
+    active:true,
+    fullName:teacher.fullName,
+    email:teacher.email,
+    createdAt:serverTimestamp()
+   });
+
+   await setDoc(doc(db,"teachers",id),{
+    fullName:teacher.fullName,
+    tscNumber:teacher.tscNumber||"",
+    checkNumber:teacher.checkNumber||"",
+    phone:teacher.phone,
+    email:teacher.email,
+    subjects:teacher.subjects,
+    classes:teacher.classes,
+    active:true,
+    updatedAt:serverTimestamp()
+   });
+
+   await updateDoc(doc(db,"teacherApplications",id),{
+    status:"approved",
+    correctionReason:"",
+    reviewedBy:user.uid,
+    reviewedAt:serverTimestamp(),
+    updatedAt:serverTimestamp()
+   });
+
+   alert("Mwalimu ameidhinishwa!");
+   await loadTeachers();
+
+  }catch(error){
+   alert("Imeshindikana: "+error.message);
+  }
+ }
+
+ if(action==="return"){
+  const reason=prompt("Andika sababu na marekebisho yanayotakiwa:");
+  if(!reason||!reason.trim())return;
+
+  try{
+   await updateDoc(doc(db,"teacherApplications",id),{
+    status:"returned",
+    correctionReason:reason.trim(),
+    reviewedBy:auth.currentUser.uid,
+    reviewedAt:serverTimestamp(),
+    updatedAt:serverTimestamp()
+   });
+
+   alert("Maombi yamerejeshwa kwa marekebisho.");
+   await loadTeachers();
+
+  }catch(error){
+   alert("Hitilafu: "+error.message);
+  }
+ }
+
+ if(action==="reject"){
+  const reason=prompt("Andika sababu ya kukataa maombi:");
+  if(!reason||!reason.trim())return;
+
+  try{
+   await updateDoc(doc(db,"teacherApplications",id),{
+    status:"rejected",
+    correctionReason:reason.trim(),
+    reviewedBy:auth.currentUser.uid,
+    reviewedAt:serverTimestamp(),
+    updatedAt:serverTimestamp()
+   });
+
+   alert("Maombi yamekataliwa.");
+   await loadTeachers();
+
+  }catch(error){
+   alert("Hitilafu: "+error.message);
+  }
+ }
+});
+
+document.getElementById("editForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+
+ const id=document.getElementById("editUid").value;
+
+ const updated={
+  fullName:document.getElementById("editName").value.trim(),
+  tscNumber:document.getElementById("editTsc").value.trim(),
+  checkNumber:document.getElementById("editCheck").value.trim(),
+  phone:document.getElementById("editPhone").value.trim(),
+  email:document.getElementById("editEmail").value.trim().toLowerCase(),
+  subjects:document.getElementById("editSubjects").value.trim(),
+  classes:document.getElementById("editClasses").value.trim(),
+  updatedAt:serverTimestamp()
+ };
+
+ try{
+  await updateDoc(doc(db,"teacherApplications",id),updated);
+
+  const existing=applications.find(t=>t.id===id);
+
+  if(existing.status==="approved"){
+   await setDoc(doc(db,"teachers",id),{
+    ...updated,
+    active:true
+   });
+  }
+
+  modal.style.display="none";
+  alert("Taarifa zimehifadhiwa.");
+  await loadTeachers();
+
+ }catch(error){
+  alert("Imeshindikana kuhifadhi: "+error.message);
+ }
+});
+
+document.getElementById("closeModal").onclick=()=>{
+ modal.style.display="none";
+};
+
+document.getElementById("refreshBtn").onclick=loadTeachers;
+
+</script>
+</body>
+</html>
