@@ -1,0 +1,394 @@
+
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Exam Subjects | Smart School</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;padding:15px;
+ background:#f1f5f9;
+ font-family:Arial,sans-serif;
+ color:#172033;
+}
+.container{max-width:900px;margin:auto}
+.card{
+ background:white;padding:18px;
+ border-radius:10px;margin-bottom:18px;
+ box-shadow:0 2px 8px #0000000d;
+}
+h2{color:#17365d}
+label{display:block;font-weight:bold;margin:14px 0 6px}
+select{
+ width:100%;padding:12px;
+ border:1px solid #cbd5e1;
+ border-radius:6px;font-size:15px;
+ background:white;
+}
+button{
+ padding:11px 16px;border:0;
+ border-radius:6px;color:white;
+ background:#2563eb;cursor:pointer;
+ margin-top:15px;
+}
+.subject-list{
+ display:grid;
+ grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+ gap:9px;margin-top:12px;
+}
+.subject-option{
+ display:flex;align-items:center;
+ gap:9px;padding:11px;
+ border:1px solid #cbd5e1;
+ border-radius:7px;
+}
+.subject-option input{width:18px;height:18px}
+.success{color:#15803d}
+.error{color:#dc2626}
+.info{color:#64748b;font-size:13px}
+#savedDetails{
+ padding:12px;background:#f8fafc;
+ border-radius:7px;margin-top:12px;
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<h2>SMART SCHOOL</h2>
+<p>Exam Subjects Management</p>
+
+<div class="card">
+<h3>📚 Chagua Mtihani na Darasa</h3>
+
+<label>Chagua Mtihani</label>
+<select id="examSelect">
+<option value="">-- Chagua Mtihani --</option>
+</select>
+
+<label>Chagua Darasa</label>
+<select id="classSelect" disabled>
+<option value="">-- Chagua Darasa --</option>
+</select>
+
+<p class="info">
+Masomo yatakayoonekana ni yale yaliyosajiliwa kwenye darasa ulilochagua.
+</p>
+</div>
+
+<div class="card">
+<h3>Chagua Masomo ya Mtihani</h3>
+
+<div id="subjectList">
+Chagua kwanza mtihani na darasa.
+</div>
+
+<button id="saveBtn" disabled>Hifadhi Masomo</button>
+
+<p id="message"></p>
+
+<div id="savedDetails"></div>
+</div>
+
+</div>
+
+<script type="module">
+
+import {auth,db} from "../firebase.js";
+
+import {
+ onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
+
+import {
+ collection,
+ getDocs,
+ doc,
+ getDoc,
+ setDoc,
+ serverTimestamp
+} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
+
+const examSelect=document.getElementById("examSelect");
+const classSelect=document.getElementById("classSelect");
+const subjectList=document.getElementById("subjectList");
+const saveBtn=document.getElementById("saveBtn");
+const message=document.getElementById("message");
+const savedDetails=document.getElementById("savedDetails");
+
+let exams=[];
+let classes=[];
+let subjects=[];
+let currentAdmin=null;
+
+onAuthStateChanged(auth,async(user)=>{
+
+ if(!user){
+  location.href="../index.html";
+  return;
+ }
+
+ try{
+  const adminSnap=await getDoc(doc(db,"users",user.uid));
+
+  if(!adminSnap.exists() ||
+     adminSnap.data().role!=="admin" ||
+     adminSnap.data().active!==true){
+
+   alert("Huna ruhusa ya kuingia hapa.");
+   location.href="../index.html";
+   return;
+  }
+
+  currentAdmin=user.uid;
+
+  await loadData();
+
+ }catch(error){
+  alert("Tatizo: "+error.message);
+ }
+
+});
+
+async function loadData(){
+
+ try{
+
+  const [examSnap,classSnap,subjectSnap]=await Promise.all([
+   getDocs(collection(db,"examinations")),
+   getDocs(collection(db,"classes")),
+   getDocs(collection(db,"subjects"))
+  ]);
+
+  exams=[];
+  classes=[];
+  subjects=[];
+
+  examSnap.forEach(d=>{
+   exams.push({id:d.id,...d.data()});
+  });
+
+  classSnap.forEach(d=>{
+   classes.push({id:d.id,...d.data()});
+  });
+
+  subjectSnap.forEach(d=>{
+   subjects.push({id:d.id,...d.data()});
+  });
+
+  exams.sort((a,b)=>(a.name||"").localeCompare(b.name||""));
+  classes.sort((a,b)=>(a.name||"").localeCompare(b.name||""));
+  subjects.sort((a,b)=>(a.name||"").localeCompare(b.name||""));
+
+  examSelect.innerHTML=
+   '<option value="">-- Chagua Mtihani --</option>'+
+   exams.map(e=>`
+    <option value="${e.id}">
+     ${escapeHtml(e.name)} (${escapeHtml(e.academicYear||"")})
+    </option>
+   `).join("");
+
+  classSelect.innerHTML=
+   '<option value="">-- Chagua Darasa --</option>';
+
+ }catch(error){
+  subjectList.innerHTML=
+   "Imeshindwa kupakia taarifa: "+escapeHtml(error.message);
+ }
+
+}
+
+examSelect.addEventListener("change",()=>{
+
+ const examId=examSelect.value;
+ const exam=exams.find(e=>e.id===examId);
+
+ classSelect.innerHTML=
+  '<option value="">-- Chagua Darasa --</option>';
+
+ subjectList.innerHTML="Chagua darasa.";
+ saveBtn.disabled=true;
+ savedDetails.innerHTML="";
+ message.textContent="";
+
+ if(!examId)return;
+
+ const selectedIds=exam.classIds||[];
+
+ const availableClasses=classes.filter(c=>
+  selectedIds.includes(c.id)
+ );
+
+ classSelect.innerHTML+=availableClasses.map(c=>`
+  <option value="${c.id}">${escapeHtml(c.name)}</option>
+ `).join("");
+
+ classSelect.disabled=availableClasses.length===0;
+
+ if(availableClasses.length===0){
+  subjectList.innerHTML="Hakuna madarasa yaliyowekwa kwenye mtihani huu.";
+ }
+
+});
+
+classSelect.addEventListener("change",async()=>{
+
+ message.textContent="";
+ savedDetails.innerHTML="";
+
+ const examId=examSelect.value;
+ const classId=classSelect.value;
+
+ if(!examId||!classId){
+  subjectList.innerHTML="Chagua mtihani na darasa.";
+  saveBtn.disabled=true;
+  return;
+ }
+
+ const selectedClass=classes.find(c=>c.id===classId);
+
+ const classSubjects=subjects.filter(s=>
+  Array.isArray(s.classes) &&
+  s.classes.includes(selectedClass.name)
+ );
+
+ if(classSubjects.length===0){
+  subjectList.innerHTML=
+   "Hakuna masomo yaliyosajiliwa kwa "+escapeHtml(selectedClass.name)+
+   ". Tafadhali sajili masomo kwanza kwenye Subjects Management.";
+  saveBtn.disabled=true;
+  return;
+ }
+
+ const recordId=examId+"_"+classId;
+
+ try{
+
+  const savedSnap=await getDoc(
+   doc(db,"examSubjects",recordId)
+  );
+
+  let savedIds=[];
+
+  if(savedSnap.exists()){
+   savedIds=savedSnap.data().subjectIds||[];
+  }
+
+  subjectList.innerHTML=`
+   <h4>${escapeHtml(selectedClass.name)} - Chagua masomo</h4>
+   <div class="subject-list">
+    ${classSubjects.map(s=>`
+     <label class="subject-option">
+      <input type="checkbox"
+       value="${s.id}"
+       ${savedIds.includes(s.id)?"checked":""}>
+      <span>${escapeHtml(s.name)}</span>
+     </label>
+    `).join("")}
+   </div>
+  `;
+
+  saveBtn.disabled=false;
+
+  if(savedSnap.exists()){
+   savedDetails.innerHTML=
+    '<p class="success">Masomo ya darasa hili yalishahifadhiwa. Unaweza kuyabadilisha.</p>';
+  }else{
+   savedDetails.innerHTML="";
+  }
+
+ }catch(error){
+  subjectList.innerHTML="Tatizo: "+escapeHtml(error.message);
+  saveBtn.disabled=true;
+ }
+
+});
+
+saveBtn.addEventListener("click",async()=>{
+
+ const examId=examSelect.value;
+ const classId=classSelect.value;
+
+ const exam=exams.find(e=>e.id===examId);
+ const selectedClass=classes.find(c=>c.id===classId);
+
+ const checked=[
+  ...subjectList.querySelectorAll('input[type="checkbox"]:checked')
+ ];
+
+ if(checked.length===0){
+  message.className="error";
+  message.textContent="Chagua angalau somo moja.";
+  return;
+ }
+
+ const subjectIds=checked.map(x=>x.value);
+
+ const subjectNames=subjectIds.map(id=>{
+  const s=subjects.find(x=>x.id===id);
+  return s?s.name:"";
+ }).filter(Boolean);
+
+ const recordId=examId+"_"+classId;
+
+ const data={
+  examId,
+  examName:exam.name,
+  classId,
+  className:selectedClass.name,
+  subjectIds,
+  subjectNames,
+  updatedAt:serverTimestamp(),
+  updatedBy:currentAdmin
+ };
+
+ saveBtn.disabled=true;
+ saveBtn.textContent="Inahifadhi...";
+
+ try{
+
+  const recordRef=doc(db,"examSubjects",recordId);
+  const existing=await getDoc(recordRef);
+
+  if(!existing.exists()){
+   data.createdAt=serverTimestamp();
+  }
+
+  await setDoc(recordRef,data);
+
+  message.className="success";
+  message.textContent=
+   "Masomo ya "+selectedClass.name+" yamehifadhiwa kikamilifu.";
+
+  savedDetails.innerHTML=`
+   <h4>Masomo yaliyohifadhiwa</h4>
+   <p>${subjectNames.map(escapeHtml).join(", ")}</p>
+  `;
+
+ }catch(error){
+  message.className="error";
+  message.textContent="Imeshindikana kuhifadhi: "+error.message;
+ }finally{
+  saveBtn.disabled=false;
+  saveBtn.textContent="Hifadhi Masomo";
+ }
+
+});
+
+function escapeHtml(value){
+ return String(value??"").replace(/[&<>"']/g,char=>({
+  "&":"&amp;",
+  "<":"&lt;",
+  ">":"&gt;",
+  '"':"&quot;",
+  "'":"&#039;"
+ }[char]));
+}
+
+</script>
+</body>
+</html>
