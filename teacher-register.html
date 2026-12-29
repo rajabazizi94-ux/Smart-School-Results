@@ -1,0 +1,214 @@
+
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Teacher Registration | Smart School</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ padding:20px;
+ background:#f1f5f9;
+ font-family:Arial,sans-serif;
+ color:#172033;
+}
+.container{
+ max-width:600px;
+ margin:25px auto;
+ background:white;
+ padding:25px;
+ border-radius:14px;
+ box-shadow:0 4px 18px #0001;
+}
+h2{text-align:center;color:#17345f}
+.subtitle{text-align:center;color:#64748b}
+label{
+ display:block;
+ margin-top:15px;
+ font-weight:bold;
+}
+input,textarea{
+ width:100%;
+ padding:12px;
+ margin-top:7px;
+ border:1px solid #cbd5e1;
+ border-radius:7px;
+ font-size:15px;
+}
+textarea{min-height:85px;resize:vertical}
+button{
+ width:100%;
+ padding:14px;
+ margin-top:22px;
+ border:0;
+ border-radius:8px;
+ background:#174a85;
+ color:white;
+ font-size:16px;
+ font-weight:bold;
+}
+button:disabled{opacity:.6}
+#message{
+ margin-top:15px;
+ padding:12px;
+ border-radius:7px;
+ display:none;
+ line-height:1.5;
+}
+.note{
+ background:#eff6ff;
+ padding:12px;
+ border-radius:7px;
+ margin-top:15px;
+ color:#1e40af;
+ font-size:14px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+<h2>SMART SCHOOL</h2>
+<p class="subtitle">Teacher Registration Form</p>
+
+<div class="note">
+Jaza taarifa zako kwa usahihi. Baada ya kutuma maombi,
+Admin atakagua na kuthibitisha taarifa zako.
+</div>
+
+<form id="teacherForm">
+
+<label>Jina Kamili *</label>
+<input id="fullName" type="text" required>
+
+<label>TSC Number</label>
+<input id="tscNumber" type="text">
+
+<label>Check Number</label>
+<input id="checkNumber" type="text">
+
+<label>Namba ya Simu *</label>
+<input id="phone" type="tel" required>
+
+<label>Email Address *</label>
+<input id="email" type="email" required>
+
+<label>Masomo Unayofundisha *</label>
+<textarea id="subjects" required
+placeholder="Mfano: Mathematics, Physics, Chemistry"></textarea>
+
+<label>Madarasa Unayofundisha *</label>
+<textarea id="classes" required
+placeholder="Mfano: Form One, Form Two, Form Three"></textarea>
+
+<label>Password *</label>
+<input id="password" type="password" minlength="6" required>
+
+<label>Thibitisha Password *</label>
+<input id="confirmPassword" type="password" minlength="6" required>
+
+<button id="submitBtn" type="submit">
+TUMA MAOMBI YA USAJILI
+</button>
+
+</form>
+
+<div id="message"></div>
+</div>
+
+<script type="module">
+import { auth, db } from "./firebase.js";
+
+import {
+ createUserWithEmailAndPassword,
+ signOut
+} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
+
+import {
+ doc, setDoc, serverTimestamp
+} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
+
+const form = document.getElementById("teacherForm");
+const button = document.getElementById("submitBtn");
+const message = document.getElementById("message");
+
+function showMessage(text, success=false){
+ message.style.display="block";
+ message.style.background=success?"#dcfce7":"#fee2e2";
+ message.style.color=success?"#166534":"#991b1b";
+ message.textContent=text;
+}
+
+form.addEventListener("submit", async (e)=>{
+ e.preventDefault();
+
+ const fullName=document.getElementById("fullName").value.trim();
+ const tscNumber=document.getElementById("tscNumber").value.trim();
+ const checkNumber=document.getElementById("checkNumber").value.trim();
+ const phone=document.getElementById("phone").value.trim();
+ const email=document.getElementById("email").value.trim().toLowerCase();
+ const subjects=document.getElementById("subjects").value.trim();
+ const classes=document.getElementById("classes").value.trim();
+ const password=document.getElementById("password").value;
+ const confirmPassword=document.getElementById("confirmPassword").value;
+
+ if(password!==confirmPassword){
+   showMessage("Password hazifanani.");
+   return;
+ }
+
+ if(password.length<6){
+   showMessage("Password lazima iwe na herufi au namba zisizopungua 6.");
+   return;
+ }
+
+ button.disabled=true;
+ button.textContent="Inatuma maombi...";
+
+ try{
+   const credential=await createUserWithEmailAndPassword(
+     auth,email,password
+   );
+
+   const uid=credential.user.uid;
+
+   await setDoc(doc(db,"teacherApplications",uid),{
+     uid:uid,
+     fullName:fullName,
+     tscNumber:tscNumber,
+     checkNumber:checkNumber,
+     phone:phone,
+     email:email,
+     subjects:subjects,
+     classes:classes,
+     status:"pending",
+     correctionReason:"",
+     createdAt:serverTimestamp(),
+     updatedAt:serverTimestamp()
+   });
+
+   await signOut(auth);
+
+   form.reset();
+   showMessage(
+     "Hongera! Maombi yako yametumwa. Subiri Admin akague na kuthibitisha taarifa zako.",
+     true
+   );
+
+   button.textContent="MAOMBI YAMETUMWA";
+
+ }catch(error){
+   console.error(error);
+   showMessage("Imeshindikana kutuma maombi: "+error.message);
+   button.disabled=false;
+   button.textContent="TUMA MAOMBI YA USAJILI";
+ }
+});
+</script>
+
+</body>
+</html>
