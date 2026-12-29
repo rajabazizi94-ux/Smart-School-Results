@@ -24,7 +24,7 @@ header{
 }
 
 header h2{margin:0}
-header p{margin:7px 0}
+header p{margin:8px 0}
 header a{color:#ffd166}
 
 .container{
@@ -83,6 +83,7 @@ button:disabled{opacity:.6}
 table{
  width:100%;
  border-collapse:collapse;
+ min-width:550px;
 }
 
 th,td{
@@ -91,15 +92,21 @@ th,td{
  text-align:left;
 }
 
-th{
- background:#f1f4f8;
-}
+th{background:#f1f4f8}
 
 .count{
  background:#e8edf5;
- padding:10px;
+ padding:12px;
  border-radius:7px;
  margin-bottom:12px;
+}
+
+.hidden{display:none}
+
+.note{
+ color:#65748b;
+ font-size:13px;
+ margin-top:5px;
 }
 </style>
 </head>
@@ -124,7 +131,7 @@ th{
 <input
  type="text"
  id="admissionNo"
- placeholder="Enter Admission Number (Optional)"
+ placeholder="Enter Admission Number"
 >
 
 <label>Full Name *</label>
@@ -141,6 +148,31 @@ th{
 <option value="Male">Male</option>
 <option value="Female">Female</option>
 </select>
+
+<label>Class *</label>
+<select id="className" required>
+<option value="">Select Class</option>
+<option value="Form One">Form One</option>
+<option value="Form Two">Form Two</option>
+<option value="Form Three">Form Three</option>
+<option value="Form Four">Form Four</option>
+<option value="Form Five">Form Five</option>
+<option value="Form Six">Form Six</option>
+</select>
+
+<div id="combinationSection" class="hidden">
+
+<label>Combination *</label>
+<input
+ type="text"
+ id="combination"
+ placeholder="Example: PCM, PCB, HGL, EGM"
+>
+<p class="note">
+Required for Form Five and Form Six students.
+</p>
+
+</div>
 
 <button type="submit" id="saveBtn">
 SAVE STUDENT
@@ -160,28 +192,41 @@ SAVE STUDENT
 Total Students: <strong id="totalStudents">0</strong>
 </div>
 
+<label>Filter by Class</label>
+<select id="classFilter">
+<option value="">All Classes</option>
+<option value="Form One">Form One</option>
+<option value="Form Two">Form Two</option>
+<option value="Form Three">Form Three</option>
+<option value="Form Four">Form Four</option>
+<option value="Form Five">Form Five</option>
+<option value="Form Six">Form Six</option>
+</select>
+
+<label>Search Student</label>
 <input
  type="search"
  id="search"
- placeholder="Search by name or admission number..."
+ placeholder="Search name or admission number..."
 >
 
 <div class="table-wrap">
 
 <table>
-
 <thead>
 <tr>
 <th>No.</th>
-<th>Admission Number</th>
+<th>Admission No.</th>
 <th>Full Name</th>
 <th>Gender</th>
+<th>Class</th>
+<th>Combination</th>
 </tr>
 </thead>
 
 <tbody id="studentList">
 <tr>
-<td colspan="4">Loading...</td>
+<td colspan="6">Loading...</td>
 </tr>
 </tbody>
 
@@ -215,41 +260,69 @@ const message = document.getElementById("message");
 const studentList = document.getElementById("studentList");
 const saveBtn = document.getElementById("saveBtn");
 const search = document.getElementById("search");
+const className = document.getElementById("className");
+const classFilter = document.getElementById("classFilter");
+const combination = document.getElementById("combination");
+const combinationSection = document.getElementById("combinationSection");
 const totalStudents = document.getElementById("totalStudents");
 
 let students = [];
 
-onAuthStateChanged(auth, async (user) => {
+function updateCombinationField(){
 
- if (!user) {
-   location.href = "../index.html";
+ const selectedClass = className.value;
+
+ if(selectedClass === "Form Five" ||
+    selectedClass === "Form Six"){
+
+   combinationSection.classList.remove("hidden");
+   combination.required = true;
+
+ }else{
+
+   combinationSection.classList.add("hidden");
+   combination.required = false;
+   combination.value = "";
+
+ }
+
+}
+
+className.addEventListener("change",updateCombinationField);
+
+onAuthStateChanged(auth,async(user)=>{
+
+ if(!user){
+   location.href="../index.html";
    return;
  }
 
- try {
+ try{
 
    const userSnap = await getDoc(
-     doc(db, "users", user.uid)
+     doc(db,"users",user.uid)
    );
 
-   if (
+   if(
      !userSnap.exists() ||
      userSnap.data().role !== "admin" ||
      userSnap.data().active !== true
-   ) {
+   ){
+
      await signOut(auth);
-     location.href = "../index.html";
+     location.href="../index.html";
      return;
+
    }
 
    await loadStudents();
 
- } catch(error) {
+ }catch(error){
 
    message.textContent =
-     "Admin verification error: " + error.message;
+     "Admin verification error: "+error.message;
 
-   message.className = "message error";
+   message.className="message error";
 
  }
 
@@ -258,60 +331,78 @@ onAuthStateChanged(auth, async (user) => {
 async function loadStudents(){
 
  studentList.innerHTML =
-   "<tr><td colspan='4'>Loading...</td></tr>";
+   "<tr><td colspan='6'>Loading...</td></tr>";
 
- try {
+ try{
 
    const snapshot = await getDocs(
      collection(db,"students")
    );
 
-   students = snapshot.docs.map(item => ({
+   students = snapshot.docs.map(item=>({
      id:item.id,
      ...item.data()
    }));
 
-   totalStudents.textContent = students.length;
+   totalStudents.textContent=students.length;
 
-   displayStudents(students);
+   displayStudents();
 
- } catch(error) {
+ }catch(error){
 
    studentList.innerHTML =
-     "<tr><td colspan='4'>Error: "+
-     error.message+"</td></tr>";
+     "<tr><td colspan='6'>"+error.message+"</td></tr>";
 
  }
 
 }
 
-function displayStudents(data){
+function displayStudents(){
 
- studentList.innerHTML = "";
+ const selectedClass = classFilter.value;
+ const term = search.value.toLowerCase();
 
- if(data.length === 0){
+ const filtered = students.filter(student=>{
+
+   const matchesClass =
+     !selectedClass || student.className === selectedClass;
+
+   const matchesSearch =
+     (student.fullName || "").toLowerCase().includes(term) ||
+     (student.admissionNo || "").toLowerCase().includes(term);
+
+   return matchesClass && matchesSearch;
+
+ });
+
+ studentList.innerHTML="";
+
+ if(filtered.length===0){
 
    studentList.innerHTML =
-     "<tr><td colspan='4'>No students registered yet.</td></tr>";
+     "<tr><td colspan='6'>No students found.</td></tr>";
 
    return;
+
  }
 
- data.forEach((student,index)=>{
+ filtered.forEach((student,index)=>{
 
-   const tr = document.createElement("tr");
+   const tr=document.createElement("tr");
 
-   const values = [
+   const values=[
      index+1,
      student.admissionNo || "Not provided",
      student.fullName || "",
-     student.gender || ""
+     student.gender || "",
+     student.className || "Not assigned",
+     student.combination || "-"
    ];
 
    values.forEach(value=>{
 
-     const td = document.createElement("td");
-     td.textContent = value;
+     const td=document.createElement("td");
+     td.textContent=value;
      tr.appendChild(td);
 
    });
@@ -321,6 +412,9 @@ function displayStudents(data){
  });
 
 }
+
+classFilter.addEventListener("change",displayStudents);
+search.addEventListener("input",displayStudents);
 
 form.addEventListener("submit",async(e)=>{
 
@@ -335,39 +429,58 @@ form.addEventListener("submit",async(e)=>{
  const gender =
    document.getElementById("gender").value;
 
- if(!fullName || !gender){
+ const selectedClass =
+   className.value;
+
+ const selectedCombination =
+   combination.value.trim().toUpperCase();
+
+ if(!fullName || !gender || !selectedClass){
 
    message.textContent =
-     "Full Name and Gender are required.";
+     "Please fill all required fields.";
 
-   message.className = "message error";
+   message.className="message error";
    return;
 
  }
 
- saveBtn.disabled = true;
- saveBtn.textContent = "SAVING...";
+ if(
+   (selectedClass==="Form Five" ||
+    selectedClass==="Form Six") &&
+   !selectedCombination
+ ){
 
- message.textContent = "";
- message.className = "";
+   message.textContent =
+     "Combination is required for Form Five and Form Six.";
 
- try {
+   message.className="message error";
+   return;
+
+ }
+
+ saveBtn.disabled=true;
+ saveBtn.textContent="SAVING...";
+
+ try{
 
    if(admissionNo){
 
-     const snapshot = await getDocs(
+     const snapshot=await getDocs(
        collection(db,"students")
      );
 
-     const duplicate = snapshot.docs.some(item =>
+     const duplicate=snapshot.docs.some(item=>
        (item.data().admissionNo || "").toLowerCase()
-       === admissionNo.toLowerCase()
+       ===admissionNo.toLowerCase()
      );
 
      if(duplicate){
+
        throw new Error(
          "Admission Number already exists."
        );
+
      }
 
    }
@@ -375,51 +488,42 @@ form.addEventListener("submit",async(e)=>{
    await addDoc(
      collection(db,"students"),
      {
-       admissionNo: admissionNo,
-       fullName: fullName,
-       gender: gender,
-       createdAt: serverTimestamp()
+       admissionNo:admissionNo,
+       fullName:fullName,
+       gender:gender,
+       className:selectedClass,
+       combination:
+         (selectedClass==="Form Five" ||
+          selectedClass==="Form Six")
+         ? selectedCombination
+         : "",
+       createdAt:serverTimestamp()
      }
    );
 
    message.textContent =
      "Student registered successfully!";
 
-   message.className = "message success";
+   message.className="message success";
 
    form.reset();
+   updateCombinationField();
 
    await loadStudents();
 
- } catch(error){
+ }catch(error){
 
    message.textContent =
      "Registration failed: "+error.message;
 
-   message.className = "message error";
+   message.className="message error";
 
- } finally {
+ }finally{
 
-   saveBtn.disabled = false;
-   saveBtn.textContent = "SAVE STUDENT";
+   saveBtn.disabled=false;
+   saveBtn.textContent="SAVE STUDENT";
 
  }
-
-});
-
-search.addEventListener("input",()=>{
-
- const term = search.value.toLowerCase();
-
- const filtered = students.filter(student=>
-
-   (student.fullName || "").toLowerCase().includes(term) ||
-
-   (student.admissionNo || "").toLowerCase().includes(term)
-
- );
-
- displayStudents(filtered);
 
 });
 
