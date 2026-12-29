@@ -1,0 +1,469 @@
+
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Examinations Management | Smart School</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ padding:15px;
+ background:#f1f5f9;
+ font-family:Arial,sans-serif;
+ color:#172033;
+}
+.container{max-width:950px;margin:auto}
+h2{color:#17365d}
+.card{
+ background:white;
+ padding:18px;
+ border-radius:10px;
+ margin-bottom:18px;
+ box-shadow:0 2px 8px #0000000d;
+}
+label{
+ display:block;
+ font-weight:bold;
+ margin:12px 0 6px;
+}
+input,select{
+ width:100%;
+ padding:12px;
+ border:1px solid #cbd5e1;
+ border-radius:6px;
+ font-size:15px;
+}
+button{
+ border:0;
+ padding:10px 14px;
+ border-radius:6px;
+ cursor:pointer;
+ color:white;
+ background:#2563eb;
+ margin:5px 3px 5px 0;
+}
+button:hover{opacity:.9}
+.cancel{background:#64748b}
+.delete{background:#dc2626}
+.close{background:#b45309}
+.open{background:#15803d}
+.class-list{
+ display:grid;
+ grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+ gap:8px;
+ margin-top:10px;
+}
+.class-option{
+ border:1px solid #cbd5e1;
+ border-radius:6px;
+ padding:10px;
+ display:flex;
+ align-items:center;
+ gap:8px;
+}
+.class-option input{width:auto}
+.exam{
+ border:1px solid #e2e8f0;
+ padding:14px;
+ border-radius:8px;
+ margin-top:12px;
+}
+.exam h3{margin:0 0 10px}
+.small{font-size:13px;color:#64748b}
+.status{
+ display:inline-block;
+ padding:5px 9px;
+ border-radius:5px;
+ font-size:12px;
+ background:#e2e8f0;
+ margin:5px 0;
+}
+.success{color:#15803d}
+.error{color:#dc2626}
+.hidden{display:none}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<h2>SMART SCHOOL</h2>
+<p>Examinations Management</p>
+<p class="small">Unda na simamia mitihani ya shule.</p>
+
+<div class="card">
+<h3 id="formTitle">➕ Tengeneza Mtihani Mpya</h3>
+
+<form id="examForm">
+
+<label>Jina la Mtihani</label>
+<input id="examName" placeholder="Mfano: Midterm Examination" required>
+
+<label>Mwaka wa Masomo</label>
+<input id="academicYear" placeholder="Mfano: 2027" required>
+
+<label>Term</label>
+<select id="term" required>
+<option value="">-- Chagua Term --</option>
+<option>Term One</option>
+<option>Term Two</option>
+<option>Term Three</option>
+</select>
+
+<label>Aina ya Mtihani</label>
+<select id="examType" required>
+<option value="">-- Chagua Aina --</option>
+<option>Weekly Test</option>
+<option>Monthly Test</option>
+<option>Midterm Examination</option>
+<option>Terminal Examination</option>
+<option>Annual Examination</option>
+<option>Mock Examination</option>
+<option>Pre-National Examination</option>
+<option>National Examination</option>
+<option>Other</option>
+</select>
+
+<label>Chagua Madarasa Yanayofanya Mtihani</label>
+<div id="classList" class="class-list">
+Inapakia madarasa...
+</div>
+
+<p class="small">Unaweza kuchagua darasa moja au madarasa mengi.</p>
+
+<label>Tarehe ya Kuanza</label>
+<input type="date" id="startDate" required>
+
+<label>Tarehe ya Kumaliza</label>
+<input type="date" id="endDate" required>
+
+<label>Hali ya Mtihani</label>
+<select id="examStatus" required>
+<option value="draft">Draft - Haujaanza</option>
+<option value="open">Open - Unaendelea</option>
+<option value="closed">Closed - Umefungwa</option>
+</select>
+
+<br><br>
+<button type="submit" id="saveBtn">Hifadhi Mtihani</button>
+<button type="button" class="cancel hidden" id="cancelBtn">Ghairi Kuhariri</button>
+
+<p id="message"></p>
+</form>
+</div>
+
+<div class="card">
+<h3>📋 Orodha ya Mitihani</h3>
+<div id="examList">Inapakia mitihani...</div>
+</div>
+
+</div>
+
+<script type="module">
+import {auth,db} from "../firebase.js";
+
+import {
+ onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
+
+import {
+ collection,
+ addDoc,
+ getDocs,
+ doc,
+ getDoc,
+ updateDoc,
+ deleteDoc,
+ serverTimestamp
+} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
+
+let editingId=null;
+let classesData=[];
+
+const examForm=document.getElementById("examForm");
+const classList=document.getElementById("classList");
+const examList=document.getElementById("examList");
+const message=document.getElementById("message");
+
+onAuthStateChanged(auth,async(user)=>{
+ if(!user){
+  location.href="../index.html";
+  return;
+ }
+
+ try{
+  const adminSnap=await getDoc(doc(db,"users",user.uid));
+
+  if(!adminSnap.exists() ||
+     adminSnap.data().role!=="admin" ||
+     adminSnap.data().active!==true){
+   alert("Huna ruhusa ya kuingia hapa.");
+   location.href="../index.html";
+   return;
+  }
+
+  await loadClasses();
+  await loadExams();
+
+ }catch(error){
+  console.error(error);
+  alert("Imeshindwa kuthibitisha Admin: "+error.message);
+ }
+});
+
+async function loadClasses(){
+ try{
+  const snap=await getDocs(collection(db,"classes"));
+  classesData=[];
+
+  snap.forEach(d=>{
+   classesData.push({
+    id:d.id,
+    ...d.data()
+   });
+  });
+
+  classesData.sort((a,b)=>
+   (a.name||"").localeCompare(b.name||"")
+  );
+
+  if(classesData.length===0){
+   classList.innerHTML="Hakuna madarasa yaliyosajiliwa.";
+   return;
+  }
+
+  classList.innerHTML=classesData.map(c=>`
+   <label class="class-option">
+    <input type="checkbox" value="${c.id}">
+    <span>${escapeHtml(c.name||"Darasa")}</span>
+   </label>
+  `).join("");
+
+ }catch(error){
+  classList.innerHTML="Tatizo kupakia madarasa: "+escapeHtml(error.message);
+ }
+}
+
+async function loadExams(){
+ try{
+  const snap=await getDocs(collection(db,"examinations"));
+  let exams=[];
+
+  snap.forEach(d=>{
+   exams.push({id:d.id,...d.data()});
+  });
+
+  exams.sort((a,b)=>{
+   const at=a.createdAt?.seconds||0;
+   const bt=b.createdAt?.seconds||0;
+   return bt-at;
+  });
+
+  if(exams.length===0){
+   examList.innerHTML="<p>Hakuna mtihani ulioundwa bado.</p>";
+   return;
+  }
+
+  examList.innerHTML=exams.map(e=>{
+   const names=e.classNames||[];
+   const status=e.status||"draft";
+
+   let statusText={
+    draft:"Draft - Haujaanza",
+    open:"Open - Unaendelea",
+    closed:"Closed - Umefungwa"
+   }[status]||status;
+
+   return `
+   <div class="exam">
+    <h3>${escapeHtml(e.name||"Mtihani")}</h3>
+
+    <p><b>Mwaka:</b> ${escapeHtml(e.academicYear||"")}</p>
+    <p><b>Term:</b> ${escapeHtml(e.term||"")}</p>
+    <p><b>Aina:</b> ${escapeHtml(e.examType||"")}</p>
+    <p><b>Madarasa:</b> ${names.map(escapeHtml).join(", ")}</p>
+    <p><b>Tarehe:</b> ${escapeHtml(e.startDate||"")} hadi ${escapeHtml(e.endDate||"")}</p>
+    <span class="status">${escapeHtml(statusText)}</span>
+    <br>
+
+    <button onclick="editExam('${e.id}')">Edit</button>
+
+    <button class="${status==="open"?"close":"open"}"
+     onclick="toggleExam('${e.id}','${status==="open"?"closed":"open"}')">
+     ${status==="open"?"Funga Mtihani":"Fungua Mtihani"}
+    </button>
+
+    <button class="delete" onclick="removeExam('${e.id}')">Delete</button>
+   </div>
+   `;
+  }).join("");
+
+ }catch(error){
+  examList.innerHTML="Tatizo kupakia mitihani: "+escapeHtml(error.message);
+ }
+}
+
+examForm.addEventListener("submit",async(e)=>{
+ e.preventDefault();
+
+ const selected=[
+  ...document.querySelectorAll("#classList input:checked")
+ ];
+
+ if(selected.length===0){
+  message.className="error";
+  message.textContent="Tafadhali chagua angalau darasa moja.";
+  return;
+ }
+
+ const startDate=document.getElementById("startDate").value;
+ const endDate=document.getElementById("endDate").value;
+
+ if(endDate<startDate){
+  message.className="error";
+  message.textContent="Tarehe ya kumaliza haiwezi kuwa kabla ya tarehe ya kuanza.";
+  return;
+ }
+
+ const classIds=selected.map(x=>x.value);
+
+ const classNames=classIds.map(id=>{
+  const found=classesData.find(c=>c.id===id);
+  return found?found.name:"";
+ }).filter(Boolean);
+
+ const data={
+  name:document.getElementById("examName").value.trim(),
+  academicYear:document.getElementById("academicYear").value.trim(),
+  term:document.getElementById("term").value,
+  examType:document.getElementById("examType").value,
+  classIds,
+  classNames,
+  startDate,
+  endDate,
+  status:document.getElementById("examStatus").value,
+  updatedAt:serverTimestamp()
+ };
+
+ if(!data.name || !data.academicYear){
+  message.className="error";
+  message.textContent="Jaza taarifa zote zinazohitajika.";
+  return;
+ }
+
+ const saveBtn=document.getElementById("saveBtn");
+ saveBtn.disabled=true;
+ saveBtn.textContent="Inahifadhi...";
+
+ try{
+  if(editingId){
+   await updateDoc(doc(db,"examinations",editingId),data);
+   message.className="success";
+   message.textContent="Mtihani umebadilishwa kikamilifu.";
+  }else{
+   data.createdAt=serverTimestamp();
+   await addDoc(collection(db,"examinations"),data);
+   message.className="success";
+   message.textContent="Mtihani umehifadhiwa kikamilifu.";
+  }
+
+  resetForm();
+  await loadExams();
+
+ }catch(error){
+  message.className="error";
+  message.textContent="Imeshindikana kuhifadhi: "+error.message;
+ }finally{
+  saveBtn.disabled=false;
+  saveBtn.textContent="Hifadhi Mtihani";
+ }
+});
+
+window.editExam=async(id)=>{
+ try{
+  const snap=await getDoc(doc(db,"examinations",id));
+  if(!snap.exists())return;
+
+  const e=snap.data();
+  editingId=id;
+
+  document.getElementById("examName").value=e.name||"";
+  document.getElementById("academicYear").value=e.academicYear||"";
+  document.getElementById("term").value=e.term||"";
+  document.getElementById("examType").value=e.examType||"";
+  document.getElementById("startDate").value=e.startDate||"";
+  document.getElementById("endDate").value=e.endDate||"";
+  document.getElementById("examStatus").value=e.status||"draft";
+
+  document.querySelectorAll("#classList input").forEach(input=>{
+   input.checked=(e.classIds||[]).includes(input.value);
+  });
+
+  document.getElementById("formTitle").textContent="✏️ Hariri Mtihani";
+  document.getElementById("saveBtn").textContent="Hifadhi Mabadiliko";
+  document.getElementById("cancelBtn").classList.remove("hidden");
+
+  window.scrollTo({top:0,behavior:"smooth"});
+
+ }catch(error){
+  alert("Imeshindikana kufungua mtihani: "+error.message);
+ }
+};
+
+window.toggleExam=async(id,status)=>{
+ const action=status==="open"?"kufungua":"kufunga";
+ if(!confirm("Una uhakika unataka "+action+" mtihani huu?"))return;
+
+ try{
+  await updateDoc(doc(db,"examinations",id),{
+   status,
+   updatedAt:serverTimestamp()
+  });
+  await loadExams();
+ }catch(error){
+  alert("Imeshindikana: "+error.message);
+ }
+};
+
+window.removeExam=async(id)=>{
+ if(!confirm("Una uhakika unataka kufuta mtihani huu?"))return;
+
+ try{
+  await deleteDoc(doc(db,"examinations",id));
+  await loadExams();
+ }catch(error){
+  alert("Imeshindikana kufuta: "+error.message);
+ }
+};
+
+function resetForm(){
+ editingId=null;
+ examForm.reset();
+
+ document.querySelectorAll("#classList input").forEach(input=>{
+  input.checked=false;
+ });
+
+ document.getElementById("formTitle").textContent="➕ Tengeneza Mtihani Mpya";
+ document.getElementById("saveBtn").textContent="Hifadhi Mtihani";
+ document.getElementById("cancelBtn").classList.add("hidden");
+}
+
+document.getElementById("cancelBtn").addEventListener("click",resetForm);
+
+function escapeHtml(value){
+ return String(value??"").replace(/[&<>"']/g,char=>({
+  "&":"&amp;",
+  "<":"&lt;",
+  ">":"&gt;",
+  '"':"&quot;",
+  "'":"&#039;"
+ }[char]));
+}
+</script>
+
+</body>
+</html>
