@@ -1,0 +1,339 @@
+
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Subjects Management | Smart School</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;padding:15px;
+ background:#f1f5f9;
+ font-family:Arial,sans-serif;color:#172033;
+}
+.container{
+ max-width:900px;margin:20px auto;
+ background:white;padding:20px;border-radius:12px;
+}
+h2{color:#12345a}
+input,select,button{
+ width:100%;padding:12px;margin:7px 0;
+ border:1px solid #cbd5e1;border-radius:7px;
+ font-size:15px;
+}
+button{
+ background:#123c69;color:white;
+ border:none;font-weight:bold;cursor:pointer;
+}
+.delete{background:#dc2626}
+.edit{background:#0f766e}
+table{width:100%;border-collapse:collapse;margin-top:20px}
+th,td{padding:10px;border:1px solid #ddd;text-align:left}
+th{background:#e2e8f0}
+.message{padding:10px;margin:10px 0;border-radius:6px}
+small{color:#64748b}
+@media(max-width:600px){
+ .container{padding:12px}
+ table{font-size:12px}
+ th,td{padding:6px}
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<h2>SMART SCHOOL</h2>
+<h3>Subjects Management</h3>
+
+<p>Ongeza na simamia masomo ya shule.</p>
+
+<form id="subjectForm">
+
+<label>Jina la Somo</label>
+<input id="subjectName" placeholder="Mfano: Basic Mathematics" required>
+
+<label>Chagua Madarasa</label>
+<small>Unaweza kuchagua darasa moja au zaidi.</small>
+<div id="classOptions">
+Inapakia madarasa...
+</div>
+
+<button type="submit" id="saveBtn">Hifadhi Somo</button>
+
+<button type="button" id="cancelBtn"
+style="display:none;background:#64748b">
+Ghairi Kuhariri
+</button>
+
+</form>
+
+<div id="message"></div>
+
+<h3>Orodha ya Masomo</h3>
+
+<div style="overflow-x:auto">
+<table>
+<thead>
+<tr>
+<th>Na.</th>
+<th>Somo</th>
+<th>Madarasa</th>
+<th>Vitendo</th>
+</tr>
+</thead>
+<tbody id="subjectList">
+<tr><td colspan="4">Inapakia...</td></tr>
+</tbody>
+</table>
+</div>
+
+</div>
+
+<script type="module">
+import {auth,db} from "../firebase.js";
+
+import {
+ onAuthStateChanged,signOut
+} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
+
+import {
+ collection,addDoc,getDocs,doc,updateDoc,
+ deleteDoc,serverTimestamp,getDoc
+} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
+
+const subjectForm=document.getElementById("subjectForm");
+const subjectName=document.getElementById("subjectName");
+const classOptions=document.getElementById("classOptions");
+const subjectList=document.getElementById("subjectList");
+const message=document.getElementById("message");
+const saveBtn=document.getElementById("saveBtn");
+const cancelBtn=document.getElementById("cancelBtn");
+
+let editingId=null;
+let availableClasses=[];
+
+function showMessage(msg,color="#dcfce7"){
+ message.className="message";
+ message.style.background=color;
+ message.textContent=msg;
+}
+
+onAuthStateChanged(auth,async user=>{
+ if(!user){
+  location.href="../index.html";
+  return;
+ }
+
+ try{
+  const adminSnap=await getDoc(doc(db,"users",user.uid));
+
+  if(!adminSnap.exists() ||
+     adminSnap.data().role!=="admin" ||
+     adminSnap.data().active!==true){
+   alert("Huna ruhusa ya Admin.");
+   await signOut(auth);
+   location.href="../index.html";
+   return;
+  }
+
+  await loadClasses();
+  await loadSubjects();
+
+ }catch(error){
+  showMessage("Hitilafu: "+error.message,"#fee2e2");
+ }
+});
+
+async function loadClasses(){
+ const snapshot=await getDocs(collection(db,"classes"));
+
+ availableClasses=[];
+
+ snapshot.forEach(item=>{
+  availableClasses.push({
+   id:item.id,
+   name:item.data().name
+  });
+ });
+
+ renderClassOptions([]);
+}
+
+function renderClassOptions(selected=[]){
+ classOptions.innerHTML="";
+
+ if(availableClasses.length===0){
+  classOptions.textContent="Hakuna madarasa. Ongeza madarasa kwanza.";
+  return;
+ }
+
+ availableClasses.forEach(item=>{
+  const label=document.createElement("label");
+  label.style.display="block";
+  label.style.padding="5px";
+
+  const checkbox=document.createElement("input");
+  checkbox.type="checkbox";
+  checkbox.value=item.name;
+  checkbox.checked=selected.includes(item.name);
+  checkbox.style.width="auto";
+  checkbox.style.marginRight="8px";
+
+  label.append(checkbox,document.createTextNode(item.name));
+  classOptions.appendChild(label);
+ });
+}
+
+function getSelectedClasses(){
+ return [...classOptions.querySelectorAll(
+  'input[type="checkbox"]:checked'
+ )].map(item=>item.value);
+}
+
+async function loadSubjects(){
+ const snapshot=await getDocs(collection(db,"subjects"));
+
+ subjectList.innerHTML="";
+
+ if(snapshot.empty){
+  subjectList.innerHTML=
+  '<tr><td colspan="4">Hakuna masomo yaliyosajiliwa.</td></tr>';
+  return;
+ }
+
+ let number=1;
+
+ snapshot.forEach(item=>{
+  const data=item.data();
+  const tr=document.createElement("tr");
+
+  const values=[
+   number++,
+   data.name||"",
+   (data.classes||[]).join(", ")
+  ];
+
+  values.forEach(value=>{
+   const td=document.createElement("td");
+   td.textContent=value;
+   tr.appendChild(td);
+  });
+
+  const actions=document.createElement("td");
+
+  const editBtn=document.createElement("button");
+  editBtn.textContent="Edit";
+  editBtn.className="edit";
+  editBtn.onclick=()=>editSubject(item.id,data);
+
+  const deleteBtn=document.createElement("button");
+  deleteBtn.textContent="Delete";
+  deleteBtn.className="delete";
+  deleteBtn.onclick=()=>removeSubject(item.id,data.name);
+
+  actions.append(editBtn,deleteBtn);
+  tr.appendChild(actions);
+  subjectList.appendChild(tr);
+ });
+}
+
+subjectForm.addEventListener("submit",async e=>{
+ e.preventDefault();
+
+ const name=subjectName.value.trim();
+ const classes=getSelectedClasses();
+
+ if(!name){
+  showMessage("Andika jina la somo.","#fee2e2");
+  return;
+ }
+
+ if(classes.length===0){
+  showMessage("Chagua angalau darasa moja.","#fee2e2");
+  return;
+ }
+
+ try{
+  saveBtn.disabled=true;
+
+  const snapshot=await getDocs(collection(db,"subjects"));
+
+  const duplicate=snapshot.docs.some(item=>
+   item.id!==editingId &&
+   (item.data().name||"").toLowerCase()===name.toLowerCase()
+  );
+
+  if(duplicate){
+   showMessage("Somo hili tayari lipo.","#fee2e2");
+   return;
+  }
+
+  if(editingId){
+   await updateDoc(doc(db,"subjects",editingId),{
+    name,
+    classes,
+    updatedAt:serverTimestamp()
+   });
+
+   showMessage("Somo limehaririwa kikamilifu.");
+
+  }else{
+   await addDoc(collection(db,"subjects"),{
+    name,
+    classes,
+    createdAt:serverTimestamp()
+   });
+
+   showMessage("Somo limehifadhiwa kikamilifu.");
+  }
+
+  resetForm();
+  await loadSubjects();
+
+ }catch(error){
+  showMessage("Hitilafu: "+error.message,"#fee2e2");
+ }finally{
+  saveBtn.disabled=false;
+ }
+});
+
+function editSubject(id,data){
+ editingId=id;
+ subjectName.value=data.name||"";
+ renderClassOptions(data.classes||[]);
+ saveBtn.textContent="Hifadhi Mabadiliko";
+ cancelBtn.style.display="block";
+ showMessage("Unahariri: "+data.name,"#dbeafe");
+ window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function resetForm(){
+ editingId=null;
+ subjectForm.reset();
+ renderClassOptions([]);
+ saveBtn.textContent="Hifadhi Somo";
+ cancelBtn.style.display="none";
+}
+
+cancelBtn.onclick=()=>{
+ resetForm();
+ message.textContent="";
+};
+
+async function removeSubject(id,name){
+ if(!confirm("Una uhakika unataka kufuta somo "+name+"?"))return;
+
+ try{
+  await deleteDoc(doc(db,"subjects",id));
+  showMessage("Somo limefutwa.");
+  await loadSubjects();
+ }catch(error){
+  showMessage("Imeshindwa kufuta: "+error.message,"#fee2e2");
+ }
+}
+</script>
+</body>
+</html>
