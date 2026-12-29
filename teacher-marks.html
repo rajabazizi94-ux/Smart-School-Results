@@ -1,4 +1,5 @@
 
+
 <!DOCTYPE html>
 <html lang="sw">
 <head>
@@ -9,39 +10,59 @@
 <style>
 *{box-sizing:border-box}
 body{
- margin:0;padding:15px;
+ margin:0;
+ padding:15px;
  background:#f1f5f9;
  font-family:Arial,sans-serif;
  color:#172033;
 }
 .container{max-width:950px;margin:auto}
 .card{
- background:white;padding:18px;
- border-radius:10px;margin-bottom:16px;
+ background:white;
+ padding:18px;
+ border-radius:10px;
+ margin-bottom:16px;
  box-shadow:0 2px 8px #0000000d;
 }
 h2{color:#17365d}
-label{display:block;margin-top:13px;font-weight:bold}
+label{
+ display:block;
+ margin-top:13px;
+ font-weight:bold;
+}
 select,input{
- width:100%;padding:12px;
- margin-top:7px;border:1px solid #cbd5e1;
- border-radius:6px;font-size:15px;
+ width:100%;
+ padding:12px;
+ margin-top:7px;
+ border:1px solid #cbd5e1;
+ border-radius:6px;
+ font-size:15px;
 }
 button{
- padding:11px 16px;border:0;
- border-radius:6px;background:#2563eb;
- color:white;cursor:pointer;margin-top:12px;
+ padding:11px 16px;
+ border:0;
+ border-radius:6px;
+ background:#2563eb;
+ color:white;
+ cursor:pointer;
+ margin-top:12px;
 }
+button:disabled{opacity:.6}
 .student{
  border:1px solid #dbe3ed;
- padding:12px;border-radius:7px;
+ padding:12px;
+ border-radius:7px;
  margin-top:10px;
 }
 .student input{max-width:180px}
 .small{font-size:13px;color:#64748b}
 .error{color:#dc2626}
 .success{color:#15803d}
-.empty{padding:15px;background:#f8fafc;border-radius:7px}
+.empty{
+ padding:15px;
+ background:#f8fafc;
+ border-radius:7px;
+}
 </style>
 </head>
 
@@ -53,7 +74,8 @@ button{
 
 <div class="card">
 <h3>👨‍🏫 Taarifa za Mwalimu</h3>
-<p id="teacherName">Inapakia...</p>
+<p id="teacherName">Inapakia taarifa...</p>
+<p id="teacherClasses" class="small"></p>
 
 <label>Chagua Mtihani</label>
 <select id="examSelect">
@@ -78,7 +100,9 @@ button{
 
 <div class="card">
 <h3>📝 Orodha ya Wanafunzi na Alama</h3>
-<p class="small">Ingiza alama za kila mwanafunzi kisha bonyeza Hifadhi Alama.</p>
+<p class="small">
+Ingiza alama za kila mwanafunzi kisha bonyeza Hifadhi Alama.
+</p>
 
 <div id="studentList" class="empty">
 Chagua mtihani, darasa na somo kwanza.
@@ -91,22 +115,33 @@ Hifadhi Alama
 <p id="message"></p>
 </div>
 
-<button id="logoutBtn" style="background:#dc2626">Logout</button>
+<button id="logoutBtn" style="background:#dc2626">
+Logout
+</button>
 
 </div>
 
 <script type="module">
+
 import {auth,db} from "./firebase.js";
 
 import {
- onAuthStateChanged,signOut
+ onAuthStateChanged,
+ signOut
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
 
 import {
- doc,getDoc,getDocs,collection,setDoc
+ doc,
+ getDoc,
+ getDocs,
+ collection,
+ setDoc,
+ query,
+ where
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
 
 const teacherName=document.getElementById("teacherName");
+const teacherClasses=document.getElementById("teacherClasses");
 const examSelect=document.getElementById("examSelect");
 const classSelect=document.getElementById("classSelect");
 const subjectSelect=document.getElementById("subjectSelect");
@@ -123,6 +158,7 @@ let students=[];
 let displayedStudents=[];
 
 onAuthStateChanged(auth,async(user)=>{
+
  if(!user){
   location.href="./teacher-dashboard.html";
   return;
@@ -130,11 +166,16 @@ onAuthStateChanged(auth,async(user)=>{
 
  currentUser=user;
  await initialise();
+
 });
 
 async function initialise(){
+
  try{
-  const userSnap=await getDoc(doc(db,"users",currentUser.uid));
+
+  const userSnap=await getDoc(
+   doc(db,"users",currentUser.uid)
+  );
 
   if(!userSnap.exists() ||
      userSnap.data().role!=="teacher" ||
@@ -146,7 +187,9 @@ async function initialise(){
    return;
   }
 
-  const teacherSnap=await getDoc(doc(db,"teachers",currentUser.uid));
+  const teacherSnap=await getDoc(
+   doc(db,"teachers",currentUser.uid)
+  );
 
   if(!teacherSnap.exists()){
    teacherName.textContent="Taarifa za mwalimu hazijapatikana.";
@@ -154,115 +197,246 @@ async function initialise(){
   }
 
   teacherData=teacherSnap.data();
-  teacherName.textContent="Jina: "+(teacherData.fullName||"Mwalimu");
+
+  teacherName.textContent=
+   "Jina: "+(teacherData.fullName||"Mwalimu");
+
+  teacherClasses.textContent=
+   "Madarasa yako: "+displayValue(teacherData.classes);
 
   const [examSnap,subjectSnap,studentSnap]=await Promise.all([
+
    getDocs(collection(db,"examinations")),
    getDocs(collection(db,"examSubjects")),
    getDocs(collection(db,"students"))
+
   ]);
 
   exams=[];
   examSubjects=[];
   students=[];
 
-  examSnap.forEach(d=>exams.push({id:d.id,...d.data()}));
-  subjectSnap.forEach(d=>examSubjects.push({id:d.id,...d.data()}));
-  studentSnap.forEach(d=>students.push({id:d.id,...d.data()}));
+  examSnap.forEach(d=>{
+   exams.push({id:d.id,...d.data()});
+  });
+
+  subjectSnap.forEach(d=>{
+   examSubjects.push({id:d.id,...d.data()});
+  });
+
+  studentSnap.forEach(d=>{
+   students.push({id:d.id,...d.data()});
+  });
 
   loadExamOptions();
 
  }catch(error){
+
   message.className="error";
   message.textContent="Tatizo: "+error.message;
+
  }
+
 }
 
 function normalise(value){
- return String(value??"").trim().toLowerCase();
+ return String(value??"")
+  .trim()
+  .replace(/\s+/g," ")
+  .toLowerCase();
 }
 
 function normaliseList(value){
+
  if(Array.isArray(value)){
-  return value.map(x=>String(x).trim()).filter(Boolean);
+  return value
+   .map(x=>String(x).trim())
+   .filter(Boolean);
  }
+
  if(typeof value==="string"){
-  return value.split(/[,;\n]+/).map(x=>x.trim()).filter(Boolean);
+  return value
+   .split(/[,;\n]+/)
+   .map(x=>x.trim())
+   .filter(Boolean);
  }
+
  return [];
+
+}
+
+function displayValue(value){
+ const list=normaliseList(value);
+ return list.length?list.join(", "):"Haijawekwa";
 }
 
 function loadExamOptions(){
- examSelect.innerHTML='<option value="">-- Chagua Mtihani --</option>';
 
- exams.filter(e=>e.status==="open").forEach(exam=>{
-  const option=document.createElement("option");
-  option.value=exam.id;
-  option.textContent=exam.name+" - "+(exam.academicYear||"");
-  examSelect.appendChild(option);
- });
+ examSelect.innerHTML=
+  '<option value="">-- Chagua Mtihani --</option>';
+
+ exams
+  .filter(e=>e.status==="open")
+  .forEach(exam=>{
+
+   const option=document.createElement("option");
+
+   option.value=exam.id;
+
+   option.textContent=
+    (exam.name||"Mtihani")+
+    " - "+(exam.academicYear||"");
+
+   examSelect.appendChild(option);
+
+  });
 
  if(examSelect.options.length===1){
-  examSelect.innerHTML='<option value="">Hakuna mtihani uliofunguliwa</option>';
+
+  examSelect.innerHTML=
+   '<option value="">Hakuna mtihani uliofunguliwa</option>';
+
  }
+
 }
 
 examSelect.addEventListener("change",()=>{
- classSelect.innerHTML='<option value="">-- Chagua Darasa --</option>';
- subjectSelect.innerHTML='<option value="">-- Chagua Somo --</option>';
- studentList.innerHTML="Chagua darasa na somo.";
+
+ classSelect.innerHTML=
+  '<option value="">-- Chagua Darasa --</option>';
+
+ subjectSelect.innerHTML=
+  '<option value="">-- Chagua Somo --</option>';
+
+ studentList.innerHTML=
+  "Chagua darasa na somo.";
+
  saveMarksBtn.style.display="none";
+ message.textContent="";
 
  const examId=examSelect.value;
+
  if(!examId)return;
 
- const teacherClasses=normaliseList(teacherData.classes);
+ const exam=exams.find(e=>e.id===examId);
 
- const records=examSubjects.filter(r=>r.examId===examId);
+ if(!exam)return;
 
- const relevantClasses=records.filter(r=>
-  teacherClasses.some(c=>normalise(c)===normalise(r.className))
+ const teacherClasses=
+  normaliseList(teacherData.classes);
+
+ // Madarasa yaliyowekwa kwenye mtihani
+ const examClasses=
+  normaliseList(exam.classNames);
+
+ // Records za masomo ya mtihani huu
+ const records=examSubjects.filter(r=>
+  r.examId===examId
  );
 
- const uniqueClasses=[...new Set(relevantClasses.map(r=>r.className))];
+ // Tumia majina ya madarasa ya mtihani.
+ // Kama hayapo, tumia majina yaliyopo examSubjects.
+ let availableClasses=examClasses.length
+  ? examClasses
+  : records.map(r=>r.className).filter(Boolean);
+
+ // Onyesha madarasa yanayofanana na ya mwalimu
+ const matchingClasses=availableClasses.filter(name=>
+  teacherClasses.some(c=>
+   normalise(c)===normalise(name)
+  )
+ );
+
+ const uniqueClasses=[
+  ...new Map(
+   matchingClasses.map(name=>[normalise(name),name])
+  ).values()
+ ];
 
  uniqueClasses.forEach(name=>{
+
   const option=document.createElement("option");
+
   option.value=name;
   option.textContent=name;
+
   classSelect.appendChild(option);
+
  });
+
+ if(uniqueClasses.length===0){
+
+  classSelect.innerHTML=
+   '<option value="">Hakuna madarasa yanayolingana na mtihani</option>';
+
+ }
+
 });
 
 classSelect.addEventListener("change",()=>{
- subjectSelect.innerHTML='<option value="">-- Chagua Somo --</option>';
+
+ subjectSelect.innerHTML=
+  '<option value="">-- Chagua Somo --</option>';
+
  studentList.innerHTML="Chagua somo.";
+
  saveMarksBtn.style.display="none";
+ message.textContent="";
 
  const examId=examSelect.value;
  const className=classSelect.value;
+
  if(!examId||!className)return;
 
- const teacherSubjects=normaliseList(teacherData.subjects);
+ const teacherSubjects=
+  normaliseList(teacherData.subjects);
 
  const record=examSubjects.find(r=>
   r.examId===examId &&
   normalise(r.className)===normalise(className)
  );
 
- if(!record)return;
+ if(!record){
 
- normaliseList(record.subjectNames).forEach(subject=>{
-  if(teacherSubjects.some(t=>normalise(t)===normalise(subject))){
-   const option=document.createElement("option");
-   option.value=subject;
-   option.textContent=subject;
-   subjectSelect.appendChild(option);
-  }
+  subjectSelect.innerHTML=
+   '<option value="">Masomo ya darasa hili hayajawekwa kwenye mtihani</option>';
+
+  return;
+
+ }
+
+ const availableSubjects=
+  normaliseList(record.subjectNames);
+
+ const matchingSubjects=availableSubjects.filter(subject=>
+  teacherSubjects.some(t=>
+   normalise(t)===normalise(subject)
+  )
+ );
+
+ matchingSubjects.forEach(subject=>{
+
+  const option=document.createElement("option");
+
+  option.value=subject;
+  option.textContent=subject;
+
+  subjectSelect.appendChild(option);
+
  });
+
+ if(matchingSubjects.length===0){
+
+  subjectSelect.innerHTML=
+   '<option value="">Hakuna somo linalolingana na taarifa zako</option>';
+
+ }
+
 });
 
-document.getElementById("loadStudentsBtn").addEventListener("click",async()=>{
+document.getElementById("loadStudentsBtn")
+.addEventListener("click",async()=>{
+
  message.textContent="";
  message.className="";
 
@@ -272,15 +446,23 @@ document.getElementById("loadStudentsBtn").addEventListener("click",async()=>{
  const maximum=Number(maxMarks.value);
 
  if(!examId||!className||!subjectName){
+
   message.className="error";
-  message.textContent="Tafadhali chagua mtihani, darasa na somo.";
+  message.textContent=
+   "Tafadhali chagua mtihani, darasa na somo.";
+
   return;
+
  }
 
  if(!Number.isFinite(maximum)||maximum<1||maximum>1000){
+
   message.className="error";
-  message.textContent="Weka alama za jumla kati ya 1 na 1000.";
+  message.textContent=
+   "Weka alama za jumla kati ya 1 na 1000.";
+
   return;
+
  }
 
  displayedStudents=students.filter(s=>
@@ -288,145 +470,230 @@ document.getElementById("loadStudentsBtn").addEventListener("click",async()=>{
  );
 
  if(displayedStudents.length===0){
-  studentList.innerHTML='<div class="empty">Hakuna wanafunzi waliopatikana katika darasa hili.</div>';
+
+  studentList.innerHTML=
+   '<div class="empty">Hakuna wanafunzi waliopatikana katika darasa hili.</div>';
+
   saveMarksBtn.style.display="none";
   return;
+
  }
 
  studentList.innerHTML="Inapakia alama zilizohifadhiwa...";
 
  try{
-  const marksSnap=await getDocs(collection(db,"marks"));
+
+  // Soma alama za mwalimu huyu tu.
+  // Hii inaendana na Firestore Rules za marks.
+  const marksQuery=query(
+   collection(db,"marks"),
+   where("teacherUid","==",currentUser.uid)
+  );
+
+  const marksSnap=await getDocs(marksQuery);
+
   const savedMarks={};
 
   marksSnap.forEach(d=>{
+
    const m=d.data();
+
    if(
     m.examId===examId &&
-    m.className===className &&
-    m.subjectName===subjectName &&
-    m.teacherUid===currentUser.uid
+    normalise(m.className)===normalise(className) &&
+    normalise(m.subjectName)===normalise(subjectName)
    ){
+
     savedMarks[m.studentId]=m.score;
+
    }
+
   });
+
+  displayedStudents.sort((a,b)=>
+   String(a.fullName||"").localeCompare(
+    String(b.fullName||"")
+   )
+  );
 
   let html="";
 
-  displayedStudents.sort((a,b)=>
-   String(a.fullName||"").localeCompare(String(b.fullName||""))
-  );
-
   displayedStudents.forEach((student,index)=>{
+
    const saved=savedMarks[student.id]??"";
 
    html+=`
-   <div class="student">
-    <b>${index+1}. ${escapeHtml(student.fullName||"")}</b>
-    <p class="small">Admission No: ${escapeHtml(student.admissionNo||"Haipo")}</p>
-    <label>Alama</label>
-    <input
-     type="number"
-     class="student-mark"
-     data-student-id="${escapeHtml(student.id)}"
-     value="${escapeHtml(saved)}"
-     min="0"
-     max="${maximum}"
-     step="0.01"
-     placeholder="Ingiza alama">
-   </div>`;
+    <div class="student">
+
+     <b>${index+1}. ${escapeHtml(student.fullName||"")}</b>
+
+     <p class="small">
+      Admission No:
+      ${escapeHtml(student.admissionNo||"Haipo")}
+     </p>
+
+     <label>Alama</label>
+
+     <input
+      type="number"
+      class="student-mark"
+      data-student-id="${escapeHtml(student.id)}"
+      value="${escapeHtml(saved)}"
+      min="0"
+      max="${maximum}"
+      step="0.01"
+      placeholder="Ingiza alama">
+
+    </div>
+   `;
+
   });
 
   studentList.innerHTML=html;
+
   saveMarksBtn.style.display="inline-block";
 
  }catch(error){
-  studentList.textContent="Imeshindikana kupakia alama: "+error.message;
+
+  studentList.textContent=
+   "Imeshindikana kupakia alama: "+error.message;
+
+  saveMarksBtn.style.display="none";
+
  }
+
 });
 
 saveMarksBtn.addEventListener("click",async()=>{
+
  const examId=examSelect.value;
  const className=classSelect.value;
  const subjectName=subjectSelect.value;
  const maximum=Number(maxMarks.value);
 
- const inputs=[...document.querySelectorAll(".student-mark")];
+ const inputs=[
+  ...document.querySelectorAll(".student-mark")
+ ];
 
  if(!inputs.length)return;
 
  const entries=[];
 
  for(const input of inputs){
+
   const value=input.value.trim();
 
   if(value===""){
+
    message.className="error";
-   message.textContent="Tafadhali jaza alama za wanafunzi wote.";
+   message.textContent=
+    "Tafadhali jaza alama za wanafunzi wote.";
+
    return;
+
   }
 
   const score=Number(value);
 
-  if(!Number.isFinite(score)||score<0||score>maximum){
+  if(
+   !Number.isFinite(score)||
+   score<0||
+   score>maximum
+  ){
+
    message.className="error";
-   message.textContent="Alama lazima ziwe kati ya 0 na "+maximum+".";
+   message.textContent=
+    "Alama lazima ziwe kati ya 0 na "+maximum+".";
+
    return;
+
   }
 
   entries.push({
    studentId:input.dataset.studentId,
    score
   });
+
  }
 
  saveMarksBtn.disabled=true;
  saveMarksBtn.textContent="Inahifadhi...";
+
  message.textContent="";
 
  try{
+
   for(const entry of entries){
-   const student=displayedStudents.find(s=>s.id===entry.studentId);
 
-   const markId=examId+"_"+entry.studentId+"_"+encodeURIComponent(subjectName);
+   const student=displayedStudents.find(
+    s=>s.id===entry.studentId
+   );
 
-   await setDoc(doc(db,"marks",markId),{
-    examId,
-    className,
-    subjectName,
-    studentId:entry.studentId,
-    admissionNo:student.admissionNo||"",
-    fullName:student.fullName||"",
-    score:entry.score,
-    maxMarks:maximum,
-    teacherUid:currentUser.uid,
-    updatedAt:new Date()
-   });
+   const markId=
+    examId+"_"+
+    entry.studentId+"_"+
+    encodeURIComponent(subjectName);
+
+   await setDoc(
+    doc(db,"marks",markId),
+    {
+     examId,
+     className,
+     subjectName,
+     studentId:entry.studentId,
+     admissionNo:student.admissionNo||"",
+     fullName:student.fullName||"",
+     score:entry.score,
+     maxMarks:maximum,
+     teacherUid:currentUser.uid,
+     updatedAt:new Date()
+    }
+   );
+
   }
 
   message.className="success";
-  message.textContent="Hongera! Alama zimehifadhiwa kikamilifu.";
+
+  message.textContent=
+   "Hongera! Alama zimehifadhiwa kikamilifu.";
 
  }catch(error){
+
   message.className="error";
-  message.textContent="Tatizo la kuhifadhi: "+error.message;
+
+  message.textContent=
+   "Tatizo la kuhifadhi: "+error.message;
+
  }
 
  saveMarksBtn.disabled=false;
  saveMarksBtn.textContent="Hifadhi Alama";
+
 });
 
 function escapeHtml(value){
+
  return String(value??"").replace(/[&<>"']/g,char=>({
-  "&":"&amp;","<":"&lt;",">":"&gt;",
-  '"':"&quot;","'":"&#039;"
+
+  "&":"&amp;",
+  "<":"&lt;",
+  ">":"&gt;",
+  '"':"&quot;",
+  "'":"&#039;"
+
  }[char]));
+
 }
 
-document.getElementById("logoutBtn").addEventListener("click",async()=>{
+document.getElementById("logoutBtn")
+.addEventListener("click",async()=>{
+
  await signOut(auth);
+
  location.href="./teacher-dashboard.html";
+
 });
+
 </script>
 </body>
 </html>
