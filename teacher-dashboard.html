@@ -1,0 +1,266 @@
+
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SMART SCHOOL - Teacher Dashboard</title>
+
+<style>
+body {
+  font-family: Arial, sans-serif;
+  background: #f1f5f9;
+  margin: 0;
+  padding: 15px;
+}
+.container {
+  max-width: 650px;
+  margin: 25px auto;
+  background: white;
+  padding: 22px;
+  border-radius: 12px;
+  box-shadow: 0 3px 12px #0002;
+}
+h2 { color: #12345a; text-align: center; }
+input, textarea, button {
+  width: 100%;
+  padding: 12px;
+  margin: 8px 0 15px;
+  box-sizing: border-box;
+  border-radius: 6px;
+  border: 1px solid #bbb;
+  font-size: 15px;
+}
+button {
+  background: #123f70;
+  color: white;
+  border: none;
+  font-weight: bold;
+}
+button:disabled { opacity: .6; }
+.hidden { display: none; }
+.status {
+  padding: 13px;
+  background: #eaf2ff;
+  border-radius: 7px;
+  margin: 15px 0;
+}
+.reason {
+  padding: 13px;
+  background: #fff1d6;
+  border-left: 5px solid #e49b20;
+  margin: 15px 0;
+}
+small { color: #555; }
+</style>
+</head>
+
+<body>
+
+<div class="container">
+<h2>SMART SCHOOL</h2>
+<p style="text-align:center">Teacher Dashboard</p>
+
+<div id="loginSection">
+<h3>Teacher Login</h3>
+
+<label>Email</label>
+<input type="email" id="loginEmail" placeholder="Ingiza email">
+
+<label>Password</label>
+<input type="password" id="loginPassword" placeholder="Ingiza password">
+
+<button id="loginBtn" onclick="loginTeacher()">Login</button>
+<p id="loginMessage"></p>
+</div>
+
+<div id="applicationSection" class="hidden">
+<h3>Taarifa za Maombi Yako</h3>
+
+<div class="status" id="statusBox"></div>
+<div class="reason hidden" id="reasonBox"></div>
+
+<form id="teacherForm" class="hidden">
+<label>Jina kamili</label>
+<input id="fullName" required>
+
+<label>TSC Number</label>
+<input id="tscNumber">
+
+<label>Check Number</label>
+<input id="checkNumber">
+
+<label>Namba ya simu</label>
+<input id="phone" required>
+
+<label>Email</label>
+<input id="email" type="email" readonly>
+
+<label>Masomo unayofundisha</label>
+<textarea id="subjects" required></textarea>
+
+<label>Madarasa unayofundisha</label>
+<textarea id="classes" required></textarea>
+
+<button type="submit" id="submitBtn">Tuma Taarifa Zilizorekebishwa</button>
+</form>
+
+<button onclick="logoutTeacher()">Logout</button>
+<p id="updateMessage"></p>
+</div>
+</div>
+
+<script type="module">
+import { auth, db } from "./firebase.js";
+
+import {
+  signInWithEmailAndPassword,
+  signOut
+} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
+
+import {
+  doc,
+  getDoc,
+  updateDoc,
+  serverTimestamp
+} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
+
+let currentTeacher = null;
+let applicationRef = null;
+
+window.loginTeacher = async function() {
+  const email = document.getElementById("loginEmail").value.trim();
+  const password = document.getElementById("loginPassword").value;
+
+  const message = document.getElementById("loginMessage");
+  const button = document.getElementById("loginBtn");
+
+  if (!email || !password) {
+    message.textContent = "Jaza email na password.";
+    return;
+  }
+
+  button.disabled = true;
+  message.textContent = "Inaingia...";
+
+  try {
+    const credential = await signInWithEmailAndPassword(
+      auth, email, password
+    );
+
+    currentTeacher = credential.user;
+    applicationRef = doc(db, "teacherApplications", currentTeacher.uid);
+
+    const application = await getDoc(applicationRef);
+
+    if (!application.exists()) {
+      message.textContent = "Maombi ya mwalimu hayajapatikana.";
+      await signOut(auth);
+      button.disabled = false;
+      return;
+    }
+
+    showApplication(application.data());
+
+  } catch (error) {
+    message.textContent = "Imeshindikana kuingia: " + error.message;
+    button.disabled = false;
+  }
+};
+
+function showApplication(data) {
+  document.getElementById("loginSection").classList.add("hidden");
+  document.getElementById("applicationSection").classList.remove("hidden");
+
+  const statusBox = document.getElementById("statusBox");
+  const reasonBox = document.getElementById("reasonBox");
+  const form = document.getElementById("teacherForm");
+
+  statusBox.textContent = "Hali ya maombi: " + data.status;
+
+  reasonBox.classList.add("hidden");
+  form.classList.add("hidden");
+
+  if (data.status === "returned") {
+    statusBox.textContent = "Maombi yako yamerejeshwa kwa marekebisho.";
+
+    reasonBox.textContent =
+      "Sababu ya kurekebisha: " +
+      (data.correctionReason || "Tafadhali hakiki taarifa zako.");
+
+    reasonBox.classList.remove("hidden");
+    form.classList.remove("hidden");
+
+    document.getElementById("fullName").value = data.fullName || "";
+    document.getElementById("tscNumber").value = data.tscNumber || "";
+    document.getElementById("checkNumber").value = data.checkNumber || "";
+    document.getElementById("phone").value = data.phone || "";
+    document.getElementById("email").value = data.email || "";
+    document.getElementById("subjects").value = data.subjects || "";
+    document.getElementById("classes").value = data.classes || "";
+
+  } else if (data.status === "approved") {
+    statusBox.textContent =
+      "Hongera! Maombi yako yameidhinishwa na Admin.";
+
+  } else if (data.status === "pending") {
+    statusBox.textContent =
+      "Maombi yako yanasubiri kuhakikiwa na Admin.";
+
+  } else if (data.status === "resubmitted") {
+    statusBox.textContent =
+      "Umetuma marekebisho. Yanasubiri kuhakikiwa tena na Admin.";
+
+  } else if (data.status === "rejected") {
+    statusBox.textContent =
+      "Maombi yako yamekataliwa. Wasiliana na Admin.";
+  }
+}
+
+document.getElementById("teacherForm").addEventListener("submit", async function(e) {
+  e.preventDefault();
+
+  const button = document.getElementById("submitBtn");
+  const message = document.getElementById("updateMessage");
+
+  if (!currentTeacher || !applicationRef) return;
+
+  button.disabled = true;
+  message.textContent = "Inatuma taarifa...";
+
+  try {
+    await updateDoc(applicationRef, {
+      fullName: document.getElementById("fullName").value.trim(),
+      tscNumber: document.getElementById("tscNumber").value.trim(),
+      checkNumber: document.getElementById("checkNumber").value.trim(),
+      phone: document.getElementById("phone").value.trim(),
+      subjects: document.getElementById("subjects").value.trim(),
+      classes: document.getElementById("classes").value.trim(),
+      status: "resubmitted",
+      correctionReason: "",
+      updatedAt: serverTimestamp()
+    });
+
+    message.textContent =
+      "Marekebisho yametumwa kwa Admin kwa ajili ya uhakiki.";
+
+    document.getElementById("statusBox").textContent =
+      "Hali ya maombi: resubmitted";
+
+    document.getElementById("reasonBox").classList.add("hidden");
+    document.getElementById("teacherForm").classList.add("hidden");
+
+  } catch (error) {
+    message.textContent = "Hitilafu: " + error.message;
+    button.disabled = false;
+  }
+});
+
+window.logoutTeacher = async function() {
+  await signOut(auth);
+  location.reload();
+};
+</script>
+
+</body>
+</html>
