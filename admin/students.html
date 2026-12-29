@@ -9,86 +9,30 @@
 
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;
- font-family:Arial,sans-serif;
- background:#eef2f7;
- color:#172b45;
-}
-header{
- background:#101d35;
- color:white;
- padding:20px;
-}
+body{margin:0;font-family:Arial,sans-serif;background:#eef2f7;color:#172b45}
+header{background:#101d35;color:white;padding:20px}
 header h2{margin:0}
 header p{margin:8px 0}
 header a{color:#ffd166}
-.container{
- max-width:950px;
- margin:20px auto;
- padding:15px;
-}
-.card{
- background:white;
- padding:20px;
- border-radius:12px;
- margin-bottom:20px;
- box-shadow:0 3px 12px #0001;
-}
+.container{max-width:1000px;margin:20px auto;padding:15px}
+.card{background:white;padding:20px;border-radius:12px;margin-bottom:20px;box-shadow:0 3px 12px #0001}
 h3{margin-top:0}
-label{
- display:block;
- margin-top:15px;
- font-weight:bold;
-}
-input,select,button{
- width:100%;
- padding:13px;
- margin-top:7px;
- border:1px solid #ccd3dd;
- border-radius:7px;
- font-size:16px;
-}
-button{
- background:#172b45;
- color:white;
- border:0;
- font-weight:bold;
- cursor:pointer;
- margin-top:20px;
-}
+label{display:block;margin-top:15px;font-weight:bold}
+input,select,button{width:100%;padding:13px;margin-top:7px;border:1px solid #ccd3dd;border-radius:7px;font-size:16px}
+button{background:#172b45;color:white;border:0;font-weight:bold;cursor:pointer;margin-top:15px}
 button:disabled{opacity:.6}
-.message{
- padding:12px;
- margin-top:12px;
- border-radius:7px;
-}
+.cancel{background:#68758a}
+.edit{background:#087e8b;padding:9px;margin:2px;width:auto}
+.message{padding:12px;margin-top:12px;border-radius:7px}
 .success{background:#d8f5df;color:#145c29}
 .error{background:#ffe0e0;color:#8b1717}
 .table-wrap{overflow-x:auto}
-table{
- width:100%;
- border-collapse:collapse;
- min-width:550px;
-}
-th,td{
- padding:12px;
- border-bottom:1px solid #ddd;
- text-align:left;
-}
+table{width:100%;border-collapse:collapse;min-width:650px}
+th,td{padding:12px;border-bottom:1px solid #ddd;text-align:left}
 th{background:#f1f4f8}
-.count{
- background:#e8edf5;
- padding:12px;
- border-radius:7px;
- margin-bottom:12px;
-}
+.count{background:#e8edf5;padding:12px;border-radius:7px;margin-bottom:12px}
 .hidden{display:none}
-.note{
- color:#65748b;
- font-size:13px;
- margin-top:5px;
-}
+.note{color:#65748b;font-size:13px;margin-top:5px}
 </style>
 </head>
 
@@ -104,17 +48,15 @@ th{background:#f1f4f8}
 
 <div class="card">
 
-<h3>➕ Register New Student</h3>
+<h3 id="formTitle">➕ Register New Student</h3>
 
 <form id="studentForm">
 
 <label>Admission Number (Optional)</label>
-<input type="text" id="admissionNo"
- placeholder="Enter Admission Number">
+<input type="text" id="admissionNo" placeholder="Enter Admission Number">
 
 <label>Full Name *</label>
-<input type="text" id="fullName"
- placeholder="Enter Student Full Name" required>
+<input type="text" id="fullName" required placeholder="Enter Student Full Name">
 
 <label>Gender *</label>
 <select id="gender" required>
@@ -127,25 +69,15 @@ th{background:#f1f4f8}
 <select id="className" required>
 <option value="">Loading classes...</option>
 </select>
-<p class="note">
-Madarasa yanatoka moja kwa moja kwenye Classes Management.
-</p>
 
 <div id="combinationSection" class="hidden">
-
 <label>Combination *</label>
-<input type="text" id="combination"
- placeholder="Example: PCM, PCB, HGL, EGM">
-
-<p class="note">
-Required for Form Five and Form Six students.
-</p>
-
+<input type="text" id="combination" placeholder="Example: PCM, PCB, HGL, EGM">
+<p class="note">Required for Form Five and Form Six.</p>
 </div>
 
-<button type="submit" id="saveBtn">
-SAVE STUDENT
-</button>
+<button type="submit" id="saveBtn">SAVE STUDENT</button>
+<button type="button" id="cancelBtn" class="cancel hidden">CANCEL EDITING</button>
 
 </form>
 
@@ -167,8 +99,7 @@ Total Students: <strong id="totalStudents">0</strong>
 </select>
 
 <label>Search Student</label>
-<input type="search" id="search"
- placeholder="Search name or admission number...">
+<input type="search" id="search" placeholder="Search name or admission number...">
 
 <div class="table-wrap">
 <table>
@@ -180,13 +111,11 @@ Total Students: <strong id="totalStudents">0</strong>
 <th>Gender</th>
 <th>Class</th>
 <th>Combination</th>
+<th>Action</th>
 </tr>
 </thead>
-
 <tbody id="studentList">
-<tr>
-<td colspan="6">Loading...</td>
-</tr>
+<tr><td colspan="7">Loading...</td></tr>
 </tbody>
 </table>
 </div>
@@ -209,91 +138,83 @@ import {
  getDocs,
  serverTimestamp,
  doc,
- getDoc
+ getDoc,
+ updateDoc
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
 
 const form=document.getElementById("studentForm");
 const message=document.getElementById("message");
 const studentList=document.getElementById("studentList");
 const saveBtn=document.getElementById("saveBtn");
+const cancelBtn=document.getElementById("cancelBtn");
 const search=document.getElementById("search");
 const className=document.getElementById("className");
 const classFilter=document.getElementById("classFilter");
 const combination=document.getElementById("combination");
 const combinationSection=document.getElementById("combinationSection");
 const totalStudents=document.getElementById("totalStudents");
+const formTitle=document.getElementById("formTitle");
 
 let students=[];
 let classes=[];
+let editingStudentId=null;
 
 function normalise(value){
  return String(value??"").trim().toLowerCase();
 }
 
+function isSeniorClass(value){
+ const selected=normalise(value);
+ return selected==="form five"||selected==="form six";
+}
+
+function showMessage(text,type){
+ message.textContent=text;
+ message.className="message "+type;
+}
+
 function updateCombinationField(){
-
- const selectedClass=className.value;
- const selected=normalise(selectedClass);
-
- if(selected==="form five"||selected==="form six"){
-
+ if(isSeniorClass(className.value)){
   combinationSection.classList.remove("hidden");
   combination.required=true;
-
  }else{
-
   combinationSection.classList.add("hidden");
   combination.required=false;
   combination.value="";
-
  }
-
 }
 
 className.addEventListener("change",updateCombinationField);
 
 onAuthStateChanged(auth,async(user)=>{
-
  if(!user){
   location.href="../index.html";
   return;
  }
 
  try{
-
   const userSnap=await getDoc(doc(db,"users",user.uid));
 
-  if(
-   !userSnap.exists()||
-   userSnap.data().role!=="admin"||
-   userSnap.data().active!==true
-  ){
-
+  if(!userSnap.exists()||
+     userSnap.data().role!=="admin"||
+     userSnap.data().active!==true){
    await signOut(auth);
    location.href="../index.html";
    return;
-
   }
 
   await loadClasses();
   await loadStudents();
 
  }catch(error){
-
-  message.textContent="Admin verification error: "+error.message;
-  message.className="message error";
-
+  showMessage("Admin verification error: "+error.message,"error");
  }
-
 });
 
 async function loadClasses(){
 
- className.innerHTML=
-  '<option value="">Loading classes...</option>';
-
- classFilter.innerHTML=
-  '<option value="">All Classes</option>';
+ className.innerHTML='<option value="">Loading classes...</option>';
+ classFilter.innerHTML='<option value="">All Classes</option>';
 
  const snapshot=await getDocs(collection(db,"classes"));
 
@@ -302,15 +223,11 @@ async function loadClasses(){
   ...item.data()
  }));
 
- classes.sort((a,b)=>
-  String(a.name||"").localeCompare(String(b.name||""))
- );
+ classes.sort((a,b)=>String(a.name||"").localeCompare(String(b.name||"")));
 
- className.innerHTML=
-  '<option value="">Select Class</option>';
+ className.innerHTML='<option value="">Select Class</option>';
 
  classes.forEach(item=>{
-
   if(!item.name)return;
 
   const option=document.createElement("option");
@@ -322,30 +239,14 @@ async function loadClasses(){
   filterOption.value=item.name;
   filterOption.textContent=item.name;
   classFilter.appendChild(filterOption);
-
  });
-
- if(classes.length===0){
-
-  className.innerHTML=
-   '<option value="">No classes available</option>';
-
-  message.textContent=
-   "Hakuna madarasa. Ongeza madarasa kwenye Classes Management.";
-
-  message.className="message error";
-
- }
-
 }
 
 async function loadStudents(){
 
- studentList.innerHTML=
-  "<tr><td colspan='6'>Loading...</td></tr>";
+ studentList.innerHTML="<tr><td colspan='7'>Loading...</td></tr>";
 
  try{
-
   const snapshot=await getDocs(collection(db,"students"));
 
   students=snapshot.docs.map(item=>({
@@ -354,16 +255,11 @@ async function loadStudents(){
   }));
 
   totalStudents.textContent=students.length;
-
   displayStudents();
 
  }catch(error){
-
-  studentList.innerHTML=
-   "<tr><td colspan='6'>"+escapeHtml(error.message)+"</td></tr>";
-
+  studentList.innerHTML="<tr><td colspan='7'>"+escapeHtml(error.message)+"</td></tr>";
  }
-
 }
 
 function displayStudents(){
@@ -372,9 +268,7 @@ function displayStudents(){
  const term=search.value.toLowerCase().trim();
 
  const filtered=students.filter(student=>{
-
-  const matchesClass=
-   !selectedClass||
+  const matchesClass=!selectedClass||
    normalise(student.className)===normalise(selectedClass);
 
   const matchesSearch=
@@ -382,18 +276,13 @@ function displayStudents(){
    (student.admissionNo||"").toLowerCase().includes(term);
 
   return matchesClass&&matchesSearch;
-
  });
 
  studentList.innerHTML="";
 
  if(filtered.length===0){
-
-  studentList.innerHTML=
-   "<tr><td colspan='6'>No students found.</td></tr>";
-
+  studentList.innerHTML="<tr><td colspan='7'>No students found.</td></tr>";
   return;
-
  }
 
  filtered.forEach((student,index)=>{
@@ -410,18 +299,70 @@ function displayStudents(){
   ];
 
   values.forEach(value=>{
-
    const td=document.createElement("td");
    td.textContent=value;
    tr.appendChild(td);
-
   });
 
+  const actionCell=document.createElement("td");
+  const editButton=document.createElement("button");
+
+  editButton.type="button";
+  editButton.className="edit";
+  editButton.textContent="EDIT";
+
+  editButton.addEventListener("click",()=>{
+   editStudent(student.id);
+  });
+
+  actionCell.appendChild(editButton);
+  tr.appendChild(actionCell);
+
   studentList.appendChild(tr);
-
  });
-
 }
+
+function editStudent(id){
+
+ const student=students.find(item=>item.id===id);
+ if(!student)return;
+
+ editingStudentId=id;
+
+ document.getElementById("admissionNo").value=student.admissionNo||"";
+ document.getElementById("fullName").value=student.fullName||"";
+ document.getElementById("gender").value=student.gender||"";
+
+ className.value=student.className||"";
+
+ updateCombinationField();
+
+ combination.value=student.combination||"";
+
+ formTitle.textContent="✏️ Edit Student Information";
+ saveBtn.textContent="UPDATE STUDENT";
+ cancelBtn.classList.remove("hidden");
+
+ showMessage("Unahariri taarifa za: "+student.fullName,"success");
+
+ window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function cancelEditing(){
+
+ editingStudentId=null;
+ form.reset();
+ updateCombinationField();
+
+ formTitle.textContent="➕ Register New Student";
+ saveBtn.textContent="SAVE STUDENT";
+ cancelBtn.classList.add("hidden");
+
+ message.textContent="";
+ message.className="";
+}
+
+cancelBtn.addEventListener("click",cancelEditing);
 
 classFilter.addEventListener("change",displayStudents);
 search.addEventListener("input",displayStudents);
@@ -430,104 +371,79 @@ form.addEventListener("submit",async(e)=>{
 
  e.preventDefault();
 
- const admissionNo=
-  document.getElementById("admissionNo").value.trim();
-
- const fullName=
-  document.getElementById("fullName").value.trim();
-
- const gender=
-  document.getElementById("gender").value;
-
+ const admissionNo=document.getElementById("admissionNo").value.trim();
+ const fullName=document.getElementById("fullName").value.trim();
+ const gender=document.getElementById("gender").value;
  const selectedClass=className.value;
-
- const selectedCombination=
-  combination.value.trim().toUpperCase();
-
- message.textContent="";
- message.className="";
+ const selectedCombination=combination.value.trim().toUpperCase();
 
  if(!fullName||!gender||!selectedClass){
-
-  message.textContent="Please fill all required fields.";
-  message.className="message error";
+  showMessage("Please fill all required fields.","error");
   return;
-
  }
 
- if(
-  (normalise(selectedClass)==="form five"||
-   normalise(selectedClass)==="form six")&&
-  !selectedCombination
- ){
-
-  message.textContent=
-   "Combination is required for Form Five and Form Six.";
-
-  message.className="message error";
+ if(isSeniorClass(selectedClass)&&!selectedCombination){
+  showMessage("Combination is required for Form Five and Form Six.","error");
   return;
-
  }
 
  saveBtn.disabled=true;
- saveBtn.textContent="SAVING...";
+ saveBtn.textContent=editingStudentId?"UPDATING...":"SAVING...";
 
  try{
 
-  if(admissionNo){
+  const duplicate=students.some(student=>
+   student.id!==editingStudentId&&
+   admissionNo&&
+   normalise(student.admissionNo)===normalise(admissionNo)
+  );
 
-   const snapshot=await getDocs(collection(db,"students"));
-
-   const duplicate=snapshot.docs.some(item=>
-    normalise(item.data().admissionNo)===normalise(admissionNo)
-   );
-
-   if(duplicate){
-    throw new Error("Admission Number already exists.");
-   }
-
+  if(duplicate){
+   throw new Error("Admission Number already exists.");
   }
 
-  await addDoc(collection(db,"students"),{
-
+  const studentData={
    admissionNo,
    fullName,
    gender,
    className:selectedClass,
+   combination:isSeniorClass(selectedClass)?selectedCombination:"",
+   updatedAt:serverTimestamp()
+  };
 
-   combination:
-    (normalise(selectedClass)==="form five"||
-     normalise(selectedClass)==="form six")
-     ?selectedCombination:"",
+  if(editingStudentId){
 
-   createdAt:serverTimestamp()
+   await updateDoc(
+    doc(db,"students",editingStudentId),
+    studentData
+   );
 
-  });
+   showMessage("Student information updated successfully!","success");
 
-  message.textContent="Student registered successfully!";
-  message.className="message success";
+  }else{
 
-  form.reset();
-  updateCombinationField();
+   studentData.createdAt=serverTimestamp();
 
+   await addDoc(collection(db,"students"),studentData);
+
+   showMessage("Student registered successfully!","success");
+  }
+
+  cancelEditing();
   await loadStudents();
 
  }catch(error){
 
-  message.textContent="Registration failed: "+error.message;
-  message.className="message error";
+  showMessage("Operation failed: "+error.message,"error");
 
  }finally{
 
   saveBtn.disabled=false;
-  saveBtn.textContent="SAVE STUDENT";
-
+  saveBtn.textContent=editingStudentId?"UPDATE STUDENT":"SAVE STUDENT";
  }
-
 });
 
 function escapeHtml(value){
-
  return String(value??"").replace(/[&<>"']/g,char=>({
   "&":"&amp;",
   "<":"&lt;",
@@ -535,7 +451,6 @@ function escapeHtml(value){
   '"':"&quot;",
   "'":"&#039;"
  }[char]));
-
 }
 
 </script>
