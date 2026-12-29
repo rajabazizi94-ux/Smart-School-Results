@@ -1,0 +1,330 @@
+
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Teacher Dashboard | Smart School</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;padding:18px;
+ background:#f1f5f9;
+ font-family:Arial,sans-serif;color:#172033;
+}
+.container{
+ max-width:650px;margin:25px auto;
+ background:white;padding:23px;
+ border-radius:13px;
+ box-shadow:0 3px 15px #0001;
+}
+h2{text-align:center;color:#17345f}
+label{display:block;font-weight:bold;margin-top:13px}
+input,textarea{
+ width:100%;padding:12px;
+ border:1px solid #cbd5e1;
+ border-radius:7px;margin-top:6px;
+ font-size:15px;
+}
+textarea{min-height:75px}
+button{
+ width:100%;padding:13px;
+ border:0;border-radius:7px;
+ background:#174a85;color:white;
+ font-weight:bold;font-size:15px;
+ margin-top:17px;
+}
+button:disabled{opacity:.6}
+.secondary{background:#64748b}
+.panel{
+ padding:14px;border-radius:8px;
+ margin:15px 0;background:#eff6ff;
+ line-height:1.6;
+}
+#loginSection,#dashboardSection{display:none}
+#message{
+ display:none;padding:12px;
+ margin-top:15px;border-radius:7px;
+ line-height:1.5;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h2>SMART SCHOOL</h2>
+<p style="text-align:center">Teacher Dashboard</p>
+
+<div id="message"></div>
+
+<!-- LOGIN -->
+<div id="loginSection">
+
+<h3>Teacher Login</h3>
+
+<form id="loginForm">
+
+<label>Email Address</label>
+<input id="loginEmail" type="email" required>
+
+<label>Password</label>
+<input id="loginPassword" type="password" required>
+
+<button id="loginBtn" type="submit">INGIA</button>
+
+</form>
+
+<p style="text-align:center">
+Hujasajiliwa?
+<a href="./teacher-register.html">Jisajili hapa</a>
+</p>
+
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboardSection">
+
+<h3 id="teacherName"></h3>
+
+<div class="panel">
+<b>Hali ya Maombi:</b>
+<div id="applicationStatus"></div>
+</div>
+
+<div id="correctionPanel" class="panel" style="display:none">
+<b>TAARIFA KUTOKA KWA ADMIN</b>
+<p id="correctionReason"></p>
+</div>
+
+<div id="editSection" style="display:none">
+
+<h3>Rekebisha Taarifa Zako</h3>
+
+<form id="editForm">
+
+<label>Jina Kamili *</label>
+<input id="fullName" required>
+
+<label>TSC Number</label>
+<input id="tscNumber">
+
+<label>Check Number</label>
+<input id="checkNumber">
+
+<label>Namba ya Simu *</label>
+<input id="phone" required>
+
+<label>Email *</label>
+<input id="email" type="email" required>
+
+<label>Masomo Unayofundisha *</label>
+<textarea id="subjects" required></textarea>
+
+<label>Madarasa Unayofundisha *</label>
+<textarea id="classes" required></textarea>
+
+<button id="saveBtn" type="submit">
+WASILISHA MAREKEBISHO
+</button>
+
+</form>
+</div>
+
+<div id="approvedPanel" class="panel" style="display:none">
+Hongera! Akaunti yako imeidhinishwa na Admin.
+Unaweza kuendelea kutumia mfumo wa Smart School.
+</div>
+
+<button class="secondary" id="logoutBtn">LOGOUT</button>
+
+</div>
+</div>
+
+<script type="module">
+
+import {auth,db} from "./firebase.js";
+
+import {
+ onAuthStateChanged,
+ signInWithEmailAndPassword,
+ signOut
+} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
+
+import {
+ doc,getDoc,updateDoc,serverTimestamp
+} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
+
+const loginSection=document.getElementById("loginSection");
+const dashboardSection=document.getElementById("dashboardSection");
+const message=document.getElementById("message");
+
+let currentUser=null;
+let application=null;
+
+function showMessage(text,success=false){
+ message.style.display="block";
+ message.style.background=success?"#dcfce7":"#fee2e2";
+ message.style.color=success?"#166534":"#991b1b";
+ message.textContent=text;
+}
+
+function showLogin(){
+ loginSection.style.display="block";
+ dashboardSection.style.display="none";
+}
+
+function showDashboard(){
+ loginSection.style.display="none";
+ dashboardSection.style.display="block";
+}
+
+document.getElementById("loginForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+
+ const btn=document.getElementById("loginBtn");
+ btn.disabled=true;
+ btn.textContent="Inaingia...";
+
+ try{
+  await signInWithEmailAndPassword(
+   auth,
+   document.getElementById("loginEmail").value.trim(),
+   document.getElementById("loginPassword").value
+  );
+ }catch(error){
+  showMessage("Imeshindikana kuingia: "+error.message);
+ }finally{
+  btn.disabled=false;
+  btn.textContent="INGIA";
+ }
+});
+
+onAuthStateChanged(auth,async user=>{
+ currentUser=user;
+
+ if(!user){
+  showLogin();
+  return;
+ }
+
+ try{
+  const applicationRef=doc(db,"teacherApplications",user.uid);
+  const applicationSnap=await getDoc(applicationRef);
+
+  if(!applicationSnap.exists()){
+   showMessage("Hakuna maombi ya mwalimu yaliyopatikana kwenye akaunti hii.");
+   await signOut(auth);
+   return;
+  }
+
+  application=applicationSnap.data();
+  showDashboard();
+  displayApplication();
+
+ }catch(error){
+  showMessage("Hitilafu katika kupata taarifa: "+error.message);
+ }
+});
+
+function displayApplication(){
+
+ document.getElementById("teacherName").textContent=
+ "Karibu, "+(application.fullName||"Mwalimu");
+
+ const status=application.status;
+
+ const statusText={
+  pending:"Maombi yako yanasubiri kukaguliwa na Admin.",
+  returned:"Admin amekurudishia maombi kwa marekebisho.",
+  resubmitted:"Marekebisho yametumwa. Subiri Admin akague tena.",
+  approved:"Maombi yako yameidhinishwa.",
+  rejected:"Maombi yako yamekataliwa. Wasiliana na Admin."
+ };
+
+ document.getElementById("applicationStatus").textContent=
+ statusText[status]||"Hali ya maombi haijatambulika.";
+
+ const correctionPanel=document.getElementById("correctionPanel");
+ const editSection=document.getElementById("editSection");
+ const approvedPanel=document.getElementById("approvedPanel");
+
+ correctionPanel.style.display="none";
+ editSection.style.display="none";
+ approvedPanel.style.display="none";
+
+ if(status==="returned"){
+  correctionPanel.style.display="block";
+  editSection.style.display="block";
+
+  document.getElementById("correctionReason").textContent=
+   application.correctionReason||"Admin ameomba ufanye marekebisho.";
+
+  document.getElementById("fullName").value=application.fullName||"";
+  document.getElementById("tscNumber").value=application.tscNumber||"";
+  document.getElementById("checkNumber").value=application.checkNumber||"";
+  document.getElementById("phone").value=application.phone||"";
+  document.getElementById("email").value=application.email||"";
+  document.getElementById("subjects").value=application.subjects||"";
+  document.getElementById("classes").value=application.classes||"";
+ }
+
+ if(status==="approved"){
+  approvedPanel.style.display="block";
+ }
+}
+
+document.getElementById("editForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+
+ if(!currentUser||!application||application.status!=="returned"){
+  showMessage("Huwezi kufanya marekebisho kwa sasa.");
+  return;
+ }
+
+ const btn=document.getElementById("saveBtn");
+ btn.disabled=true;
+ btn.textContent="Inatuma...";
+
+ try{
+
+  await updateDoc(
+   doc(db,"teacherApplications",currentUser.uid),
+   {
+    fullName:document.getElementById("fullName").value.trim(),
+    tscNumber:document.getElementById("tscNumber").value.trim(),
+    checkNumber:document.getElementById("checkNumber").value.trim(),
+    phone:document.getElementById("phone").value.trim(),
+    email:document.getElementById("email").value.trim().toLowerCase(),
+    subjects:document.getElementById("subjects").value.trim(),
+    classes:document.getElementById("classes").value.trim(),
+    status:"resubmitted",
+    correctionReason:"",
+    updatedAt:serverTimestamp()
+   }
+  );
+
+  application.status="resubmitted";
+  application.correctionReason="";
+  displayApplication();
+
+  showMessage("Marekebisho yametumwa kwa Admin.",true);
+
+ }catch(error){
+  showMessage("Imeshindikana kutuma: "+error.message);
+ }finally{
+  btn.disabled=false;
+  btn.textContent="WASILISHA MAREKEBISHO";
+ }
+});
+
+document.getElementById("logoutBtn").onclick=async()=>{
+ await signOut(auth);
+};
+
+</script>
+
+</body>
+</html>
