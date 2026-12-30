@@ -1,0 +1,485 @@
+
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Results Management | Smart School</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ font-family:Arial,sans-serif;
+ background:#eef2f7;
+ color:#172b45;
+}
+header{
+ background:#101d35;
+ color:white;
+ padding:20px;
+}
+header h2{margin:0}
+header a{color:#ffd166}
+.container{
+ max-width:1100px;
+ margin:20px auto;
+ padding:15px;
+}
+.card{
+ background:white;
+ padding:20px;
+ border-radius:12px;
+ margin-bottom:20px;
+ box-shadow:0 3px 12px #0001;
+}
+label{
+ display:block;
+ margin-top:15px;
+ font-weight:bold;
+}
+select,input,button{
+ width:100%;
+ padding:12px;
+ margin-top:7px;
+ border:1px solid #ccd3dd;
+ border-radius:7px;
+ font-size:15px;
+}
+button{
+ background:#172b45;
+ color:white;
+ border:0;
+ cursor:pointer;
+ font-weight:bold;
+}
+.message{
+ padding:12px;
+ margin-top:12px;
+ border-radius:7px;
+}
+.success{background:#d8f5df;color:#145c29}
+.error{background:#ffe0e0;color:#8b1717}
+.table-wrap{overflow-x:auto}
+table{
+ width:100%;
+ border-collapse:collapse;
+ min-width:650px;
+}
+th,td{
+ padding:11px;
+ border-bottom:1px solid #ddd;
+ text-align:center;
+}
+th{background:#e8edf5}
+.stats{
+ display:grid;
+ grid-template-columns:repeat(3,1fr);
+ gap:12px;
+}
+.stat{
+ background:#f1f5f9;
+ padding:15px;
+ border-radius:8px;
+ text-align:center;
+}
+.stat h2{margin:8px 0}
+@media(max-width:600px){
+ .stats{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h2>📊 SMART SCHOOL</h2>
+<p>Results Management System</p>
+<a href="dashboard.html">← Back to Dashboard</a>
+</header>
+
+<div class="container">
+
+<div class="card">
+
+<h3>📋 Select Examination</h3>
+
+<label>Examination</label>
+<select id="examSelect">
+<option value="">Loading examinations...</option>
+</select>
+
+<label>Class</label>
+<select id="classSelect">
+<option value="">Select Examination First</option>
+</select>
+
+<button id="loadBtn" style="margin-top:20px">
+VIEW RESULTS
+</button>
+
+<div id="message"></div>
+
+</div>
+
+<div id="resultsArea" style="display:none">
+
+<div class="card">
+
+<h3 id="examTitle">Examination Results</h3>
+<p id="classTitle"></p>
+
+<div class="stats">
+
+<div class="stat">
+<p>Total Students</p>
+<h2 id="studentCount">0</h2>
+</div>
+
+<div class="stat">
+<p>Class Average</p>
+<h2 id="classAverage">0</h2>
+</div>
+
+<div class="stat">
+<p>Highest Average</p>
+<h2 id="highestAverage">0</h2>
+</div>
+
+</div>
+
+</div>
+
+<div class="card">
+
+<h3>🏆 Students Results</h3>
+
+<div class="table-wrap">
+
+<table>
+<thead>
+<tr>
+<th>Position</th>
+<th>Admission No.</th>
+<th>Student Name</th>
+<th>Total Marks</th>
+<th>Average</th>
+<th>Subjects</th>
+</tr>
+</thead>
+
+<tbody id="resultsTable">
+<tr>
+<td colspan="6">No results loaded.</td>
+</tr>
+</tbody>
+
+</table>
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+<script type="module">
+
+import {auth,db} from "../firebase.js";
+
+import {
+ onAuthStateChanged,
+ signOut
+} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
+
+import {
+ collection,
+ getDocs,
+ doc,
+ getDoc
+} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
+
+const examSelect=document.getElementById("examSelect");
+const classSelect=document.getElementById("classSelect");
+const loadBtn=document.getElementById("loadBtn");
+const message=document.getElementById("message");
+const resultsArea=document.getElementById("resultsArea");
+const resultsTable=document.getElementById("resultsTable");
+
+let exams=[];
+let examSubjects=[];
+let students=[];
+let marks=[];
+let authorized=false;
+
+function showMessage(text,type){
+ message.textContent=text;
+ message.className="message "+type;
+}
+
+function normalise(value){
+ return String(value??"").trim().toLowerCase();
+}
+
+onAuthStateChanged(auth,async(user)=>{
+
+ if(!user){
+  location.href="../index.html";
+  return;
+ }
+
+ try{
+
+  const userSnap=await getDoc(doc(db,"users",user.uid));
+
+  if(!userSnap.exists()||
+     userSnap.data().role!=="admin"||
+     userSnap.data().active!==true){
+
+   await signOut(auth);
+   location.href="../index.html";
+   return;
+  }
+
+  authorized=true;
+
+  await loadExaminations();
+
+ }catch(error){
+
+  showMessage("Admin verification error: "+error.message,"error");
+
+ }
+
+});
+
+async function loadExaminations(){
+
+ const snapshot=await getDocs(collection(db,"examinations"));
+
+ exams=snapshot.docs.map(item=>({
+  id:item.id,
+  ...item.data()
+ }));
+
+ examSelect.innerHTML='<option value="">Select Examination</option>';
+
+ exams.forEach(exam=>{
+
+  const option=document.createElement("option");
+  option.value=exam.id;
+  option.textContent=
+   (exam.name||"Examination")+" - "+(exam.academicYear||"");
+
+  examSelect.appendChild(option);
+
+ });
+
+ if(exams.length===0){
+  showMessage("No examinations found.","error");
+ }
+
+}
+
+examSelect.addEventListener("change",()=>{
+
+ const exam=exams.find(item=>item.id===examSelect.value);
+
+ classSelect.innerHTML='<option value="">Select Class</option>';
+
+ if(!exam)return;
+
+ (exam.classNames||[]).forEach(className=>{
+
+  const option=document.createElement("option");
+  option.value=className;
+  option.textContent=className;
+  classSelect.appendChild(option);
+
+ });
+
+});
+
+loadBtn.addEventListener("click",async()=>{
+
+ if(!authorized)return;
+
+ const examId=examSelect.value;
+ const selectedClass=classSelect.value;
+
+ if(!examId||!selectedClass){
+  showMessage("Please select examination and class.","error");
+  return;
+ }
+
+ loadBtn.disabled=true;
+ loadBtn.textContent="LOADING RESULTS...";
+
+ try{
+
+  const [
+   studentsSnap,
+   marksSnap,
+   subjectsSnap
+  ]=await Promise.all([
+
+   getDocs(collection(db,"students")),
+   getDocs(collection(db,"marks")),
+   getDocs(collection(db,"examSubjects"))
+
+  ]);
+
+  students=studentsSnap.docs.map(item=>({
+   id:item.id,
+   ...item.data()
+  }));
+
+  marks=marksSnap.docs.map(item=>({
+   id:item.id,
+   ...item.data()
+  }));
+
+  examSubjects=subjectsSnap.docs.map(item=>({
+   id:item.id,
+   ...item.data()
+  }));
+
+  displayResults(examId,selectedClass);
+
+ }catch(error){
+
+  showMessage("Unable to load results: "+error.message,"error");
+
+ }finally{
+
+  loadBtn.disabled=false;
+  loadBtn.textContent="VIEW RESULTS";
+
+ }
+
+});
+
+function displayResults(examId,selectedClass){
+
+ const exam=exams.find(item=>item.id===examId);
+
+ const classStudents=students.filter(student=>
+  normalise(student.className)===normalise(selectedClass)
+ );
+
+ const classMarks=marks.filter(mark=>
+  mark.examId===examId&&
+  normalise(mark.className)===normalise(selectedClass)
+ );
+
+ const subjectRecord=examSubjects.find(record=>
+  record.examId===examId&&
+  normalise(record.className)===normalise(selectedClass)
+ );
+
+ const subjectNames=subjectRecord?.subjectNames||[];
+
+ if(classStudents.length===0){
+  showMessage("No students found in this class.","error");
+  resultsArea.style.display="none";
+  return;
+ }
+
+ if(classMarks.length===0){
+  showMessage("No marks have been submitted for this class and examination.","error");
+  resultsArea.style.display="none";
+  return;
+ }
+
+ const results=classStudents.map(student=>{
+
+  const studentMarks=classMarks.filter(mark=>
+   mark.studentId===student.id
+  );
+
+  let total=0;
+  let maximum=0;
+
+  studentMarks.forEach(mark=>{
+   total+=Number(mark.score)||0;
+   maximum+=Number(mark.maxMarks)||0;
+  });
+
+  const average=maximum>0?(total/maximum)*100:0;
+
+  return {
+   ...student,
+   total,
+   maximum,
+   average,
+   subjects:studentMarks.length
+  };
+
+ }).filter(student=>student.subjects>0);
+
+ results.sort((a,b)=>b.average-a.average);
+
+ let totalAverage=0;
+
+ results.forEach((student,index)=>{
+  student.position=index+1;
+  totalAverage+=student.average;
+ });
+
+ const classAverage=results.length?
+  totalAverage/results.length:0;
+
+ const highestAverage=results.length?
+  results[0].average:0;
+
+ document.getElementById("examTitle").textContent=
+  exam?.name||"Examination Results";
+
+ document.getElementById("classTitle").textContent=
+  "Class: "+selectedClass;
+
+ document.getElementById("studentCount").textContent=
+  results.length;
+
+ document.getElementById("classAverage").textContent=
+  classAverage.toFixed(2)+"%";
+
+ document.getElementById("highestAverage").textContent=
+  highestAverage.toFixed(2)+"%";
+
+ resultsTable.innerHTML="";
+
+ results.forEach(student=>{
+
+  const tr=document.createElement("tr");
+
+  const values=[
+   student.position,
+   student.admissionNo||"-",
+   student.fullName||"",
+   student.total,
+   student.average.toFixed(2)+"%",
+   student.subjects
+  ];
+
+  values.forEach(value=>{
+   const td=document.createElement("td");
+   td.textContent=value;
+   tr.appendChild(td);
+  });
+
+  resultsTable.appendChild(tr);
+
+ });
+
+ resultsArea.style.display="block";
+
+ showMessage("Results loaded successfully.","success");
+
+}
+
+</script>
+
+</body>
+</html>
