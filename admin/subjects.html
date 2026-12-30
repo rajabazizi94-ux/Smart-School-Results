@@ -1,4 +1,5 @@
 
+
 <!DOCTYPE html>
 <html lang="sw">
 <head>
@@ -9,50 +10,86 @@
 <style>
 *{box-sizing:border-box}
 body{
- margin:0;padding:15px;background:#f1f5f9;
- font-family:Arial,sans-serif;color:#172033;
+ margin:0;
+ padding:15px;
+ background:#f1f5f9;
+ font-family:Arial,sans-serif;
+ color:#172033;
 }
 .container{
- max-width:1000px;margin:20px auto;background:white;
- padding:20px;border-radius:12px;
+ max-width:1000px;
+ margin:20px auto;
+ background:white;
+ padding:20px;
+ border-radius:12px;
 }
 h2{color:#12345a}
 input,select,button{
- width:100%;padding:12px;margin:7px 0;
- border:1px solid #cbd5e1;border-radius:7px;
+ width:100%;
+ padding:12px;
+ margin:7px 0;
+ border:1px solid #cbd5e1;
+ border-radius:7px;
  font-size:15px;
 }
 button{
- background:#123c69;color:white;
- border:none;font-weight:bold;cursor:pointer;
+ background:#123c69;
+ color:white;
+ border:none;
+ font-weight:bold;
+ cursor:pointer;
 }
 button:disabled{opacity:.6}
 .delete{background:#dc2626}
 .edit{background:#0f766e}
 .cancel{background:#64748b}
 .section{
- background:#f8fafc;padding:14px;
- border:1px solid #e2e8f0;border-radius:9px;
+ background:#f8fafc;
+ padding:14px;
+ border:1px solid #e2e8f0;
+ border-radius:9px;
  margin:15px 0;
 }
 .options{
- max-height:280px;overflow-y:auto;
+ max-height:280px;
+ overflow-y:auto;
  border:1px solid #cbd5e1;
- padding:8px;border-radius:7px;background:white;
+ padding:8px;
+ border-radius:7px;
+ background:white;
 }
 .option{
- display:flex;align-items:flex-start;
- gap:9px;padding:8px;border-bottom:1px solid #eee;
+ display:flex;
+ align-items:flex-start;
+ gap:9px;
+ padding:8px;
+ border-bottom:1px solid #eee;
  font-size:14px;
 }
 .option input{
- width:auto;margin:2px 0;
+ width:auto;
+ margin:2px 0;
 }
 .option span{flex:1}
-.small{color:#64748b;font-size:12px}
-.message{padding:10px;margin:10px 0;border-radius:6px}
-table{width:100%;border-collapse:collapse;margin-top:20px}
-th,td{padding:10px;border:1px solid #ddd;text-align:left}
+.small{
+ color:#64748b;
+ font-size:12px;
+}
+.message{
+ padding:10px;
+ margin:10px 0;
+ border-radius:6px;
+}
+table{
+ width:100%;
+ border-collapse:collapse;
+ margin-top:20px;
+}
+th,td{
+ padding:10px;
+ border:1px solid #ddd;
+ text-align:left;
+}
 th{background:#e2e8f0}
 @media(max-width:600px){
  .container{padding:12px}
@@ -86,7 +123,6 @@ th{background:#e2e8f0}
 <h3>Form Five na Form Six – Combinations</h3>
 
 <p class="small">
-Sehemu hii inatumika kwa masomo ya A-Level.
 Tafuta combination kwa code au jina, kisha chagua
 combinations ambazo somo hili linahusika.
 </p>
@@ -144,6 +180,7 @@ Ghairi Kuhariri
 </div>
 
 <script type="module">
+
 import {auth,db} from "../firebase.js";
 
 import {
@@ -165,19 +202,13 @@ const cancelBtn=document.getElementById("cancelBtn");
 const combinationSearch=document.getElementById("combinationSearch");
 const combinationOptions=document.getElementById("combinationOptions");
 const combinationCount=document.getElementById("combinationCount");
-const alevelSection=document.getElementById("alevelSection");
 
 let editingId=null;
 let availableClasses=[];
 let allSubjects=[];
 let selectedCombinationIds=[];
 
-/*
- MTAALA WA TIE 2023
- Combinations 1-59 na 60-78.
- IDs zinatofautisha combinations hata pale
- ambapo codes zinafanana.
-*/
+/* TIE CURRICULUM FORM V-VI */
 
 const combinations=[
 
@@ -279,18 +310,23 @@ function isAlevelClass(name){
  return /form\s*(five|5|six|6)/i.test(name||"");
 }
 
+/* ADMIN LOGIN */
+
 onAuthStateChanged(auth,async user=>{
+
  if(!user){
   location.href="../index.html";
   return;
  }
 
  try{
+
   const adminSnap=await getDoc(doc(db,"users",user.uid));
 
   if(!adminSnap.exists() ||
      adminSnap.data().role!=="admin" ||
      adminSnap.data().active!==true){
+
    alert("Huna ruhusa ya Admin.");
    await signOut(auth);
    location.href="../index.html";
@@ -303,9 +339,13 @@ onAuthStateChanged(auth,async user=>{
  }catch(error){
   showMessage("Hitilafu: "+error.message,"#fee2e2");
  }
+
 });
 
+/* MADARASA */
+
 async function loadClasses(){
+
  const snapshot=await getDocs(collection(db,"classes"));
 
  availableClasses=[];
@@ -318,9 +358,11 @@ async function loadClasses(){
  });
 
  renderClassOptions([]);
+
 }
 
 function renderClassOptions(selected=[]){
+
  classOptions.innerHTML="";
 
  if(availableClasses.length===0){
@@ -329,6 +371,7 @@ function renderClassOptions(selected=[]){
  }
 
  availableClasses.forEach(item=>{
+
   const label=document.createElement("label");
   label.className="option";
 
@@ -342,32 +385,25 @@ function renderClassOptions(selected=[]){
 
   label.append(checkbox,span);
   classOptions.appendChild(label);
+
  });
 
- updateAlevelVisibility();
+ /* A-Level section haifichwi tena */
+
 }
 
 function getSelectedClasses(){
+
  return [...classOptions.querySelectorAll(
   'input[type="checkbox"]:checked'
  )].map(item=>item.value);
+
 }
 
-function updateAlevelVisibility(){
- const selected=getSelectedClasses();
- const hasAlevel=selected.some(isAlevelClass);
-
- alevelSection.style.display=hasAlevel?"block":"none";
-
- if(!hasAlevel){
-  selectedCombinationIds=[];
-  renderCombinations();
- }
-}
-
-classOptions.addEventListener("change",updateAlevelVisibility);
+/* COMBINATIONS */
 
 function renderCombinations(){
+
  const search=combinationSearch.value.trim().toLowerCase();
 
  combinationOptions.innerHTML="";
@@ -383,6 +419,7 @@ function renderCombinations(){
  }
 
  filtered.forEach(item=>{
+
   const [id,area,name,code]=item;
 
   const label=document.createElement("label");
@@ -394,15 +431,22 @@ function renderCombinations(){
   checkbox.checked=selectedCombinationIds.includes(id);
 
   checkbox.addEventListener("change",()=>{
+
    if(checkbox.checked){
+
     if(!selectedCombinationIds.includes(id)){
      selectedCombinationIds.push(id);
     }
+
    }else{
+
     selectedCombinationIds=
      selectedCombinationIds.filter(x=>x!==id);
+
    }
+
    updateCombinationCount();
+
   });
 
   const span=document.createElement("span");
@@ -417,39 +461,54 @@ function renderCombinations(){
   span.append(strong,small);
   label.append(checkbox,span);
   combinationOptions.appendChild(label);
+
  });
 
  updateCombinationCount();
+
 }
 
 function updateCombinationCount(){
+
  combinationCount.textContent=
  selectedCombinationIds.length+
  " combination zimechaguliwa.";
+
 }
 
 combinationSearch.addEventListener("input",renderCombinations);
 
 document.getElementById("selectVisible").onclick=()=>{
+
  const search=combinationSearch.value.trim().toLowerCase();
 
  combinations.forEach(item=>{
+
   if(item.join(" ").toLowerCase().includes(search)){
+
    if(!selectedCombinationIds.includes(item[0])){
     selectedCombinationIds.push(item[0]);
    }
+
   }
+
  });
 
  renderCombinations();
+
 };
 
 document.getElementById("clearCombinations").onclick=()=>{
+
  selectedCombinationIds=[];
  renderCombinations();
+
 };
 
+/* MASOMO */
+
 async function loadSubjects(){
+
  const snapshot=await getDocs(collection(db,"subjects"));
 
  allSubjects=snapshot.docs.map(item=>({
@@ -458,18 +517,24 @@ async function loadSubjects(){
  }));
 
  renderSubjects();
+
 }
 
 function renderSubjects(){
+
  subjectList.innerHTML="";
 
  if(allSubjects.length===0){
+
   subjectList.innerHTML=
   '<tr><td colspan="5">Hakuna masomo yaliyosajiliwa.</td></tr>';
+
   return;
+
  }
 
  allSubjects.forEach((data,index)=>{
+
   const tr=document.createElement("tr");
 
   const values=[
@@ -480,9 +545,11 @@ function renderSubjects(){
   ];
 
   values.forEach(value=>{
+
    const td=document.createElement("td");
    td.textContent=value;
    tr.appendChild(td);
+
   });
 
   const actions=document.createElement("td");
@@ -500,15 +567,19 @@ function renderSubjects(){
   actions.append(editBtn,deleteBtn);
   tr.appendChild(actions);
   subjectList.appendChild(tr);
+
  });
+
 }
 
+/* HIFADHI SOMO */
+
 subjectForm.addEventListener("submit",async e=>{
+
  e.preventDefault();
 
  const name=subjectName.value.trim();
  const classes=getSelectedClasses();
- const hasAlevel=classes.some(isAlevelClass);
 
  if(!name){
   showMessage("Andika jina la somo.","#fee2e2");
@@ -520,15 +591,20 @@ subjectForm.addEventListener("submit",async e=>{
   return;
  }
 
- if(hasAlevel && selectedCombinationIds.length===0){
+ if(selectedCombinationIds.length===0 &&
+    classes.some(isAlevelClass)){
+
   showMessage(
    "Chagua combination zinazohusika na somo hili.",
    "#fee2e2"
   );
+
   return;
+
  }
 
  try{
+
   saveBtn.disabled=true;
 
   const snapshot=await getDocs(collection(db,"subjects"));
@@ -550,82 +626,126 @@ subjectForm.addEventListener("submit",async e=>{
   const oldCombinationIds=existing?.combinationIds||[];
 
   const data={
+
    name,
    classes,
-   combinationIds:hasAlevel
+
+   combinationIds:classes.some(isAlevelClass)
     ? selectedCombinationIds
     : oldCombinationIds,
+
    updatedAt:serverTimestamp()
+
   };
 
   if(editingId){
+
    await updateDoc(doc(db,"subjects",editingId),data);
    showMessage("Somo limehaririwa kikamilifu.");
+
   }else{
+
    await addDoc(collection(db,"subjects"),{
     ...data,
     createdAt:serverTimestamp()
    });
+
    showMessage("Somo limehifadhiwa kikamilifu.");
+
   }
 
   resetForm();
   await loadSubjects();
 
  }catch(error){
+
   showMessage("Hitilafu: "+error.message,"#fee2e2");
+
  }finally{
+
   saveBtn.disabled=false;
+
  }
+
 });
 
+/* HARIRI SOMO */
+
 function editSubject(id,data){
+
  editingId=id;
+
  subjectName.value=data.name||"";
 
  renderClassOptions(data.classes||[]);
 
  selectedCombinationIds=data.combinationIds||[];
+
  combinationSearch.value="";
+
  renderCombinations();
 
  saveBtn.textContent="Hifadhi Mabadiliko";
  cancelBtn.style.display="block";
 
  showMessage("Unahariri: "+data.name,"#dbeafe");
+
  window.scrollTo({top:0,behavior:"smooth"});
+
 }
 
+/* RESET FORM */
+
 function resetForm(){
+
  editingId=null;
+
  subjectForm.reset();
+
  selectedCombinationIds=[];
 
  renderClassOptions([]);
+
  renderCombinations();
 
  saveBtn.textContent="Hifadhi Somo";
  cancelBtn.style.display="none";
+
 }
 
 cancelBtn.onclick=()=>{
+
  resetForm();
  message.textContent="";
+
 };
 
+/* FUTA SOMO */
+
 async function removeSubject(id,name){
+
  if(!confirm("Una uhakika unataka kufuta somo "+name+"?"))return;
 
  try{
+
   await deleteDoc(doc(db,"subjects",id));
+
   showMessage("Somo limefutwa.");
+
   await loadSubjects();
+
  }catch(error){
+
   showMessage("Imeshindwa kufuta: "+error.message,"#fee2e2");
+
  }
+
 }
 
+/* ANZA KUONYESHA COMBINATIONS */
+
 renderCombinations();
+
 </script>
 
 </body>
