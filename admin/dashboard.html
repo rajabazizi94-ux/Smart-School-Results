@@ -1,5 +1,4 @@
 
-
 <!DOCTYPE html>
 <html lang="sw">
 <head>
@@ -214,29 +213,29 @@ body{
 
  <div class="menu-title">SCHOOL MANAGEMENT</div>
 
- <button class="nav" onclick="openStudents()">
+ <button class="nav" onclick="openPage('students.html')">
  👨‍🎓 Students
  </button>
 
- <button class="nav" onclick="showSection('teachers')">
+ <button class="nav" onclick="openPage('teachers.html')">
  👨‍🏫 Teachers
  </button>
 
- <button class="nav" onclick="showSection('classes')">
+ <button class="nav" onclick="openPage('classes.html')">
  🏫 Classes
  </button>
 
- <button class="nav" onclick="showSection('subjects')">
+ <button class="nav" onclick="openPage('subjects.html')">
  📚 Subjects
  </button>
 
  <div class="menu-title">EXAMINATION MANAGEMENT</div>
 
- <button class="nav" onclick="showSection('examinations')">
+ <button class="nav" onclick="openPage('examinations.html')">
  📝 Examinations
  </button>
 
- <button class="nav" onclick="showSection('results')">
+ <button class="nav" onclick="openPage('results.html')">
  📊 Results
  </button>
 
@@ -321,40 +320,40 @@ body{
 
   <div class="modules">
 
-   <div class="module" onclick="openStudents()">
+   <div class="module" onclick="openPage('students.html')">
     <div class="icon">👨‍🎓</div>
     <h3>Student Management</h3>
     <p>Register and manage Form I–VI students.</p>
    </div>
 
-   <div class="module" onclick="showSection('teachers')">
+   <div class="module" onclick="openPage('teachers.html')">
     <div class="icon">👨‍🏫</div>
     <h3>Teacher Management</h3>
-    <p>Register teachers and assign subjects.</p>
+    <p>Register teachers and manage applications.</p>
    </div>
 
-   <div class="module" onclick="showSection('classes')">
+   <div class="module" onclick="openPage('classes.html')">
     <div class="icon">🏫</div>
     <h3>Class Management</h3>
     <p>Manage classes from Form I to Form VI.</p>
    </div>
 
-   <div class="module" onclick="showSection('subjects')">
+   <div class="module" onclick="openPage('subjects.html')">
     <div class="icon">📚</div>
     <h3>Subject Management</h3>
     <p>Manage school subjects.</p>
    </div>
 
-   <div class="module" onclick="showSection('examinations')">
+   <div class="module" onclick="openPage('examinations.html')">
     <div class="icon">📝</div>
     <h3>Examinations</h3>
     <p>Create and manage school examinations.</p>
    </div>
 
-   <div class="module" onclick="showSection('results')">
+   <div class="module" onclick="openPage('results.html')">
     <div class="icon">📊</div>
     <h3>Results Management</h3>
-    <p>Manage examination results and reports.</p>
+    <p>View examination results and reports.</p>
    </div>
 
   </div>
@@ -468,88 +467,99 @@ async function countDocuments(collectionName) {
 
 async function loadStatistics() {
 
- try {
+ const collections = [
+  "students",
+  "teachers",
+  "classes",
+  "subjects",
+  "examinations",
+  "submissions"
+ ];
 
-  const names = [
-   "students",
-   "teachers",
-   "classes",
-   "subjects",
-   "examinations",
-   "submissions"
-  ];
+ const elementIds = [
+  "studentsCount",
+  "teachersCount",
+  "classesCount",
+  "subjectsCount",
+  "examsCount",
+  "submissionsCount"
+ ];
 
-  const values = await Promise.all(
-   names.map(name => countDocuments(name))
-  );
+ for(let i=0;i<collections.length;i++){
 
-  const elements = [
-   "studentsCount",
-   "teachersCount",
-   "classesCount",
-   "subjectsCount",
-   "examsCount",
-   "submissionsCount"
-  ];
+  try{
 
-  elements.forEach((id,index) => {
-   document.getElementById(id).textContent =
-    values[index];
-  });
+   const total = await countDocuments(collections[i]);
 
- } catch(error) {
+   document.getElementById(elementIds[i]).textContent = total;
 
-  message.textContent =
-   "Statistics error: " + error.message;
+  }catch(error){
+
+   document.getElementById(elementIds[i]).textContent = "--";
+
+  }
 
  }
 
 }
 
-window.openStudents = function() {
+window.openPage = function(page){
 
- if (!authorized) {
-  message.textContent = "Please wait, verifying Admin account...";
+ if(!authorized){
+
+  message.textContent =
+   "Please wait, verifying Admin account...";
+
   return;
+
  }
 
- window.location.href = "students.html";
+ window.location.href = page;
 
 };
 
-window.showSection = function(section) {
+window.showSection = function(section){
 
- if (section === "students") {
-  window.openStudents();
+ if(!authorized){
+
+  message.textContent =
+   "Please wait, verifying Admin account...";
+
   return;
+
  }
 
  const sections = {
-  dashboard: ["Dashboard",""],
-  teachers: ["Teacher Management","Register teachers and assign subjects."],
-  classes: ["Class Management","Manage Form I–VI classes."],
-  subjects: ["Subject Management","Manage school subjects."],
-  examinations: ["Examinations","Create and manage examinations."],
-  results: ["Results Management","Manage results and reports."],
-  submissions: ["Teacher Submissions","Review teacher-submitted marks."],
-  settings: ["System Settings","Manage school system settings."]
+
+  dashboard:["Dashboard",""],
+
+  submissions:[
+   "Teacher Submissions",
+   "Teacher submission management will be developed in the next stage."
+  ],
+
+  settings:[
+   "System Settings",
+   "System settings will be developed in the next stage."
+  ]
+
  };
 
- if (!sections[section]) return;
+ if(!sections[section])return;
 
- document.querySelectorAll(".nav").forEach(button => {
+ document.querySelectorAll(".nav").forEach(button=>{
   button.classList.remove("active");
  });
 
- if (section === "dashboard") {
+ if(section==="dashboard"){
 
-  document.getElementById("dashboardSection").style.display = "block";
-  document.getElementById("otherSection").style.display = "none";
+  document.getElementById("dashboardSection").style.display="block";
+  document.getElementById("otherSection").style.display="none";
 
- } else {
+ }else{
 
-  document.getElementById("dashboardSection").style.display = "none";
-  document.getElementById("otherSection").style.display = "block";
+  document.getElementById("dashboardSection").style.display="none";
+  document.getElementById("otherSection").style.display="block";
 
   document.getElementById("sectionHeading").textContent =
    sections[section][0];
@@ -565,13 +575,21 @@ window.showSection = function(section) {
 };
 
 document.getElementById("logoutBtn")
-.addEventListener("click", async () => {
+.addEventListener("click",async()=>{
 
- if (!authorized) return;
+ if(!authorized)return;
 
- await signOut(auth);
+ try{
 
- window.location.href = "../index.html";
+  await signOut(auth);
+
+  window.location.href="../index.html";
+
+ }catch(error){
+
+  message.textContent="Logout error: "+error.message;
+
+ }
 
 });
 
