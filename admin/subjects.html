@@ -1,5 +1,4 @@
 
-
 <!DOCTYPE html>
 <html lang="sw">
 <head>
@@ -9,93 +8,27 @@
 
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;
- padding:15px;
- background:#f1f5f9;
- font-family:Arial,sans-serif;
- color:#172033;
-}
-.container{
- max-width:1000px;
- margin:20px auto;
- background:white;
- padding:20px;
- border-radius:12px;
-}
+body{margin:0;padding:15px;background:#f1f5f9;font-family:Arial,sans-serif;color:#172033}
+.container{max-width:1000px;margin:20px auto;background:white;padding:20px;border-radius:12px}
 h2{color:#12345a}
-input,select,button{
- width:100%;
- padding:12px;
- margin:7px 0;
- border:1px solid #cbd5e1;
- border-radius:7px;
- font-size:15px;
-}
-button{
- background:#123c69;
- color:white;
- border:none;
- font-weight:bold;
- cursor:pointer;
-}
+input,select,button{width:100%;padding:12px;margin:7px 0;border:1px solid #cbd5e1;border-radius:7px;font-size:15px}
+button{background:#123c69;color:white;border:none;font-weight:bold;cursor:pointer}
 button:disabled{opacity:.6}
 .delete{background:#dc2626}
 .edit{background:#0f766e}
 .cancel{background:#64748b}
-.section{
- background:#f8fafc;
- padding:14px;
- border:1px solid #e2e8f0;
- border-radius:9px;
- margin:15px 0;
-}
-.options{
- max-height:280px;
- overflow-y:auto;
- border:1px solid #cbd5e1;
- padding:8px;
- border-radius:7px;
- background:white;
-}
-.option{
- display:flex;
- align-items:flex-start;
- gap:9px;
- padding:8px;
- border-bottom:1px solid #eee;
- font-size:14px;
-}
-.option input{
- width:auto;
- margin:2px 0;
-}
+.section{background:#f8fafc;padding:14px;border:1px solid #e2e8f0;border-radius:9px;margin:15px 0}
+.options{max-height:280px;overflow-y:auto;border:1px solid #cbd5e1;padding:8px;border-radius:7px;background:white}
+.option{display:flex;align-items:flex-start;gap:9px;padding:8px;border-bottom:1px solid #eee;font-size:14px}
+.option input{width:auto;margin:2px 0}
 .option span{flex:1}
-.small{
- color:#64748b;
- font-size:12px;
-}
-.message{
- padding:10px;
- margin:10px 0;
- border-radius:6px;
-}
-table{
- width:100%;
- border-collapse:collapse;
- margin-top:20px;
-}
-th,td{
- padding:10px;
- border:1px solid #ddd;
- text-align:left;
-}
+.small{color:#64748b;font-size:12px}
+.message{padding:10px;margin:10px 0;border-radius:6px}
+table{width:100%;border-collapse:collapse;margin-top:20px}
+th,td{padding:10px;border:1px solid #ddd;text-align:left}
 th{background:#e2e8f0}
-@media(max-width:600px){
- .container{padding:12px}
- table{font-size:12px}
- th,td{padding:6px}
-}
+.tag{display:inline-block;background:#dbeafe;color:#1e40af;padding:4px 7px;border-radius:5px;font-size:12px}
+@media(max-width:600px){.container{padding:12px}table{font-size:12px}th,td{padding:6px}}
 </style>
 </head>
 
@@ -108,10 +41,26 @@ th{background:#e2e8f0}
 
 <form id="subjectForm">
 
+<div class="section">
+<h3>Masomo ya Form I–III (Mtaala Mpya 2023)</h3>
+<p class="small">
+Chagua somo kwenye orodha. Mfumo utachagua madarasa ya Form I–III yanayoruhusiwa. Unaweza kurekebisha madarasa kabla ya kuhifadhi.
+</p>
+
+<label>Chagua Somo la Mtaala Mpya</label>
+<select id="newCurriculumSubject">
+<option value="">-- Chagua somo --</option>
+</select>
+
+<button type="button" id="useCurriculumSubject">
+Tumia Somo Lililochaguliwa
+</button>
+
+<p class="small" id="curriculumInfo"></p>
+</div>
+
 <label>Jina la Somo</label>
-<input id="subjectName"
- placeholder="Mfano: Physics, History, Biology"
- required>
+<input id="subjectName" placeholder="Mfano: Physics, History, Biology" required>
 
 <div class="section">
 <h3>Chagua Madarasa</h3>
@@ -121,45 +70,27 @@ th{background:#e2e8f0}
 
 <div class="section" id="alevelSection">
 <h3>Form Five na Form Six – Combinations</h3>
+<p class="small">Tafuta combination kwa code au jina, kisha chagua combinations ambazo somo hili linahusika.</p>
 
-<p class="small">
-Tafuta combination kwa code au jina, kisha chagua
-combinations ambazo somo hili linahusika.
-</p>
-
-<input id="combinationSearch"
-placeholder="Tafuta: PCM, PCB, History, Geography...">
+<input id="combinationSearch" placeholder="Tafuta: PCM, PCB, History, Geography...">
 
 <div style="display:flex;gap:8px;flex-wrap:wrap">
-<button type="button" id="selectVisible"
-style="width:auto">Chagua Zinazoonekana</button>
-
-<button type="button" id="clearCombinations"
-class="cancel" style="width:auto">
-Ondoa Chaguo
-</button>
+<button type="button" id="selectVisible" style="width:auto">Chagua Zinazoonekana</button>
+<button type="button" id="clearCombinations" class="cancel" style="width:auto">Ondoa Chaguo</button>
 </div>
 
-<p id="combinationCount" class="small">
-Hakuna combination iliyochaguliwa.
-</p>
-
+<p id="combinationCount" class="small">Hakuna combination iliyochaguliwa.</p>
 <div id="combinationOptions" class="options"></div>
 </div>
 
 <button type="submit" id="saveBtn">Hifadhi Somo</button>
-
-<button type="button" id="cancelBtn"
-class="cancel" style="display:none">
-Ghairi Kuhariri
-</button>
+<button type="button" id="cancelBtn" class="cancel" style="display:none">Ghairi Kuhariri</button>
 
 </form>
 
 <div id="message"></div>
 
 <h3>Orodha ya Masomo</h3>
-
 <div style="overflow-x:auto">
 <table>
 <thead>
@@ -167,7 +98,7 @@ Ghairi Kuhariri
 <th>Na.</th>
 <th>Somo</th>
 <th>Madarasa</th>
-<th>Idadi ya Combinations</th>
+<th>Combinations</th>
 <th>Vitendo</th>
 </tr>
 </thead>
@@ -180,7 +111,6 @@ Ghairi Kuhariri
 </div>
 
 <script type="module">
-
 import {auth,db} from "../firebase.js";
 
 import {
@@ -202,16 +132,193 @@ const cancelBtn=document.getElementById("cancelBtn");
 const combinationSearch=document.getElementById("combinationSearch");
 const combinationOptions=document.getElementById("combinationOptions");
 const combinationCount=document.getElementById("combinationCount");
+const newCurriculumSubject=document.getElementById("newCurriculumSubject");
+const curriculumInfo=document.getElementById("curriculumInfo");
 
 let editingId=null;
 let availableClasses=[];
 let allSubjects=[];
 let selectedCombinationIds=[];
+let selectedCurriculum=null;
 
-/* TIE CURRICULUM FORM V-VI */
+/* MTAALA MPYA FORM I-III */
+
+const newSubjects=[
+["Mathematics","Core",[1,2,3]],
+["Kiswahili","Core",[1,2,3]],
+["English Language","Core",[1,2,3]],
+["Business Studies","Core",[1,2,3]],
+["Geography","Core",[1,2,3]],
+["Historia ya Tanzania na Maadili","Core",[1,2,3]],
+
+["Physics","Elective",[1,2,3]],
+["Chemistry","Elective",[1,2,3]],
+["Biology","Elective",[1,2,3]],
+["Agriculture","Elective",[1,2,3]],
+["Computer Science","Elective",[1,2,3]],
+["Food and Human Nutrition","Elective",[1,2,3]],
+["Sports","Elective",[1,2,3]],
+["Textile and Garment Construction","Elective",[1,2,3]],
+["Fine Art","Elective",[1,2,3]],
+["Theatre Arts","Elective",[1,2,3]],
+["Additional Mathematics","Elective",[3]],
+["Literature in English","Elective",[3]],
+["Fasihi ya Kiswahili","Elective",[3]],
+["French","Elective",[1,2,3]],
+["Arabic","Elective",[1,2,3]],
+["Chinese Language","Elective",[1,2,3]],
+["Music","Elective",[1,2,3]],
+["History","Elective",[1,2,3]],
+["Book-keeping","Elective",[1,2,3]],
+["Bible Knowledge","Elective",[1,2,3]],
+["Elimu ya Dini ya Kiislamu","Elective",[1,2,3]]
+];
+
+function renderCurriculumSubjects(){
+ newSubjects.forEach((item,index)=>{
+  const option=document.createElement("option");
+  option.value=String(index);
+  option.textContent=item[0]+" ("+(item[1]==="Core"?"Lazima":"Hiari")+")";
+  newCurriculumSubject.appendChild(option);
+ });
+}
+
+function getFormNumber(name){
+ const n=(name||"").toLowerCase();
+ if(/form\s*(one|1)\b/.test(n))return 1;
+ if(/form\s*(two|2)\b/.test(n))return 2;
+ if(/form\s*(three|3)\b/.test(n))return 3;
+ if(/form\s*(four|4)\b/.test(n))return 4;
+ if(/form\s*(five|5)\b/.test(n))return 5;
+ if(/form\s*(six|6)\b/.test(n))return 6;
+ return 0;
+}
+
+function isAlevelClass(name){
+ return /form\s*(five|5|six|6)/i.test(name||"");
+}
+
+function showMessage(msg,color="#dcfce7"){
+ message.className="message";
+ message.style.background=color;
+ message.textContent=msg;
+}
+
+/* ADMIN LOGIN */
+
+onAuthStateChanged(auth,async user=>{
+ if(!user){
+  location.href="../index.html";
+  return;
+ }
+
+ try{
+  const adminSnap=await getDoc(doc(db,"users",user.uid));
+
+  if(!adminSnap.exists() ||
+     adminSnap.data().role!=="admin" ||
+     adminSnap.data().active!==true){
+   alert("Huna ruhusa ya Admin.");
+   await signOut(auth);
+   location.href="../index.html";
+   return;
+  }
+
+  await loadClasses();
+  await loadSubjects();
+
+ }catch(error){
+  showMessage("Hitilafu: "+error.message,"#fee2e2");
+ }
+});
+
+/* MADARASA */
+
+async function loadClasses(){
+ const snapshot=await getDocs(collection(db,"classes"));
+ availableClasses=[];
+
+ snapshot.forEach(item=>{
+  availableClasses.push({
+   id:item.id,
+   name:item.data().name||""
+  });
+ });
+
+ renderClassOptions([]);
+}
+
+function renderClassOptions(selected=[]){
+ classOptions.innerHTML="";
+
+ if(availableClasses.length===0){
+  classOptions.textContent="Hakuna madarasa. Ongeza madarasa kwanza.";
+  return;
+ }
+
+ availableClasses.forEach(item=>{
+  const label=document.createElement("label");
+  label.className="option";
+
+  const checkbox=document.createElement("input");
+  checkbox.type="checkbox";
+  checkbox.value=item.name;
+  checkbox.checked=selected.includes(item.name);
+
+  const span=document.createElement("span");
+  span.textContent=item.name;
+
+  label.append(checkbox,span);
+  classOptions.appendChild(label);
+ });
+}
+
+function getSelectedClasses(){
+ return [...classOptions.querySelectorAll('input[type="checkbox"]:checked')]
+  .map(item=>item.value);
+}
+
+/* TUMIA SOMO LA MTAALA MPYA */
+
+document.getElementById("useCurriculumSubject").onclick=()=>{
+ const index=newCurriculumSubject.value;
+
+ if(index===""){
+  showMessage("Chagua somo kwanza.","#fee2e2");
+  return;
+ }
+
+ const item=newSubjects[Number(index)];
+ const [name,type,allowedForms]=item;
+
+ const matchingClasses=availableClasses
+  .filter(c=>allowedForms.includes(getFormNumber(c.name)))
+  .map(c=>c.name);
+
+ if(matchingClasses.length===0){
+  showMessage("Hakuna madarasa yanayolingana na somo hili. Hakikisha madarasa ya Form I–III yamesajiliwa.","#fee2e2");
+  return;
+ }
+
+ subjectName.value=name;
+ selectedCurriculum={
+  curriculum:"new_2023",
+  subjectType:type.toLowerCase(),
+  forms:allowedForms
+ };
+
+ renderClassOptions(matchingClasses);
+
+ curriculumInfo.textContent=
+  "Aina: "+(type==="Core"?"Somo la lazima":"Somo la hiari")+
+  ". Linapatikana kwa Form: "+allowedForms.join(", ");
+
+ showMessage("Somo limechaguliwa. Hakiki madarasa kabla ya kuhifadhi.","#dbeafe");
+};
+
+/* COMBINATIONS FORM V-VI */
 
 const combinations=[
-
 ["C01","Social Science","History, Geography and Kiswahili","HGK"],
 ["C02","Social Science","History, Geography and English Language","HGL"],
 ["C03","Social Science","History, Geography and French","HGF"],
@@ -219,7 +326,6 @@ const combinations=[
 ["C05","Social Science","History, Geography and Chinese","HGCh"],
 ["C06","Social Science","History, Geography and Fasihi ya Kiswahili","HGFa"],
 ["C07","Social Science","History, Geography and Literature in English","HGLi"],
-
 ["C08","Language","Kiswahili, English Language and French","KLF"],
 ["C09","Language","Kiswahili, English Language and Arabic","KLAr"],
 ["C10","Language","Kiswahili, English Language and Chinese","KLCh"],
@@ -231,19 +337,16 @@ const combinations=[
 ["C16","Language","History, English Language and French","HLF"],
 ["C17","Language","History, English Language and Arabic","HLAr"],
 ["C18","Language","History, English Language and Chinese","HLCh"],
-
 ["C19","Business Studies","Economics, Business Studies and Accountancy","EBuAc"],
 ["C20","Business Studies","Economics, Geography and Mathematics","EGM"],
 ["C21","Business Studies","Economics, Computer Science and Mathematics","ECsM"],
 ["C22","Business Studies","Business Studies, Accountancy and Computer Science","BuAcCs"],
 ["C23","Business Studies","Business Studies, Accountancy and Mathematics","BuAcM"],
-
 ["C24","Science","Physics, Chemistry and Mathematics","PCM"],
 ["C25","Science","Physics, Chemistry and Biology","PCB"],
 ["C26","Science","Physics, Mathematics and Computer Science","PMCs"],
 ["C27","Science","Chemistry, Biology and Agriculture","CBA"],
 ["C28","Science","Chemistry, Biology and Food and Human Nutrition","CBN"],
-
 ["C29","Sports","Biology, Food and Human Nutrition and Sports","BNS"],
 ["C30","Sports","English Language, Music and Sports","LMS"],
 ["C31","Sports","Kiswahili, Music and Sports","KMS"],
@@ -251,7 +354,6 @@ const combinations=[
 ["C33","Sports","Literature in English, Music and Sports","LiMS"],
 ["C34","Sports","French, Music and Sports","FMS"],
 ["C35","Sports","Arabic, Music and Sports","ArMS"],
-
 ["C36","Arts","Kiswahili, English Language and Theatre Arts","KLT"],
 ["C37","Arts","Kiswahili, French and Theatre Arts","KFT"],
 ["C38","Arts","Fasihi ya Kiswahili, English Language and Theatre Arts","FaLT"],
@@ -268,7 +370,6 @@ const combinations=[
 ["C49","Arts","English Language, Textile and Garment Construction and Fine Art","LTeFi"],
 ["C50","Arts","Arabic, Textile and Garment Construction and Fine Art","ArTeFi"],
 ["C51","Arts","Chinese, Textile and Garment Construction and Fine Art","ChiTeFi"],
-
 ["C52","Religious Education","Islamic Knowledge, History and Geography","IHG"],
 ["C53","Religious Education","Divinity, History and Geography","DHG"],
 ["C54","Religious Education","Islamic Knowledge, History and Arabic","IHAr"],
@@ -277,7 +378,6 @@ const combinations=[
 ["C57","Religious Education","Islamic Knowledge, History and English Language","IHL"],
 ["C58","Religious Education","Divinity, History and Kiswahili","DHK"],
 ["C59","Religious Education","Islamic Knowledge, History and Kiswahili","IHK"],
-
 ["A60","Amali","Physics, Mathematics and Computer Science","PMCs"],
 ["A61","Amali","Mathematics, Economics and Business Studies","MEBu"],
 ["A62","Amali","Economics, Computer Science and Mathematics","ECsM"],
@@ -297,115 +397,10 @@ const combinations=[
 ["A76","Amali","Business Studies, Mathematics and Computer Science","BMC"],
 ["A77","Amali","Business Studies, Economics and English Language","BuEL"],
 ["A78","Amali","Economics, Computer Science and Mathematics","ECsM"]
-
 ];
 
-function showMessage(msg,color="#dcfce7"){
- message.className="message";
- message.style.background=color;
- message.textContent=msg;
-}
-
-function isAlevelClass(name){
- return /form\s*(five|5|six|6)/i.test(name||"");
-}
-
-/* ADMIN LOGIN */
-
-onAuthStateChanged(auth,async user=>{
-
- if(!user){
-  location.href="../index.html";
-  return;
- }
-
- try{
-
-  const adminSnap=await getDoc(doc(db,"users",user.uid));
-
-  if(!adminSnap.exists() ||
-     adminSnap.data().role!=="admin" ||
-     adminSnap.data().active!==true){
-
-   alert("Huna ruhusa ya Admin.");
-   await signOut(auth);
-   location.href="../index.html";
-   return;
-  }
-
-  await loadClasses();
-  await loadSubjects();
-
- }catch(error){
-  showMessage("Hitilafu: "+error.message,"#fee2e2");
- }
-
-});
-
-/* MADARASA */
-
-async function loadClasses(){
-
- const snapshot=await getDocs(collection(db,"classes"));
-
- availableClasses=[];
-
- snapshot.forEach(item=>{
-  availableClasses.push({
-   id:item.id,
-   name:item.data().name||""
-  });
- });
-
- renderClassOptions([]);
-
-}
-
-function renderClassOptions(selected=[]){
-
- classOptions.innerHTML="";
-
- if(availableClasses.length===0){
-  classOptions.textContent="Hakuna madarasa. Ongeza madarasa kwanza.";
-  return;
- }
-
- availableClasses.forEach(item=>{
-
-  const label=document.createElement("label");
-  label.className="option";
-
-  const checkbox=document.createElement("input");
-  checkbox.type="checkbox";
-  checkbox.value=item.name;
-  checkbox.checked=selected.includes(item.name);
-
-  const span=document.createElement("span");
-  span.textContent=item.name;
-
-  label.append(checkbox,span);
-  classOptions.appendChild(label);
-
- });
-
- /* A-Level section haifichwi tena */
-
-}
-
-function getSelectedClasses(){
-
- return [...classOptions.querySelectorAll(
-  'input[type="checkbox"]:checked'
- )].map(item=>item.value);
-
-}
-
-/* COMBINATIONS */
-
 function renderCombinations(){
-
  const search=combinationSearch.value.trim().toLowerCase();
-
  combinationOptions.innerHTML="";
 
  const filtered=combinations.filter(item=>
@@ -419,9 +414,7 @@ function renderCombinations(){
  }
 
  filtered.forEach(item=>{
-
   const [id,area,name,code]=item;
-
   const label=document.createElement("label");
   label.className="option";
 
@@ -431,26 +424,15 @@ function renderCombinations(){
   checkbox.checked=selectedCombinationIds.includes(id);
 
   checkbox.addEventListener("change",()=>{
-
    if(checkbox.checked){
-
-    if(!selectedCombinationIds.includes(id)){
-     selectedCombinationIds.push(id);
-    }
-
+    if(!selectedCombinationIds.includes(id))selectedCombinationIds.push(id);
    }else{
-
-    selectedCombinationIds=
-     selectedCombinationIds.filter(x=>x!==id);
-
+    selectedCombinationIds=selectedCombinationIds.filter(x=>x!==id);
    }
-
    updateCombinationCount();
-
   });
 
   const span=document.createElement("span");
-
   const strong=document.createElement("strong");
   strong.textContent=code+" – "+name;
 
@@ -461,95 +443,55 @@ function renderCombinations(){
   span.append(strong,small);
   label.append(checkbox,span);
   combinationOptions.appendChild(label);
-
  });
 
  updateCombinationCount();
-
 }
 
 function updateCombinationCount(){
-
- combinationCount.textContent=
- selectedCombinationIds.length+
- " combination zimechaguliwa.";
-
+ combinationCount.textContent=selectedCombinationIds.length+" combination zimechaguliwa.";
 }
 
 combinationSearch.addEventListener("input",renderCombinations);
 
 document.getElementById("selectVisible").onclick=()=>{
-
  const search=combinationSearch.value.trim().toLowerCase();
-
  combinations.forEach(item=>{
-
   if(item.join(" ").toLowerCase().includes(search)){
-
-   if(!selectedCombinationIds.includes(item[0])){
-    selectedCombinationIds.push(item[0]);
-   }
-
+   if(!selectedCombinationIds.includes(item[0]))selectedCombinationIds.push(item[0]);
   }
-
  });
-
  renderCombinations();
-
 };
 
 document.getElementById("clearCombinations").onclick=()=>{
-
  selectedCombinationIds=[];
  renderCombinations();
-
 };
 
-/* MASOMO */
+/* MASOMO YALIYOHIFADHIWA */
 
 async function loadSubjects(){
-
  const snapshot=await getDocs(collection(db,"subjects"));
-
- allSubjects=snapshot.docs.map(item=>({
-  id:item.id,
-  ...item.data()
- }));
-
+ allSubjects=snapshot.docs.map(item=>({id:item.id,...item.data()}));
  renderSubjects();
-
 }
 
 function renderSubjects(){
-
  subjectList.innerHTML="";
 
  if(allSubjects.length===0){
-
-  subjectList.innerHTML=
-  '<tr><td colspan="5">Hakuna masomo yaliyosajiliwa.</td></tr>';
-
+  subjectList.innerHTML='<tr><td colspan="5">Hakuna masomo yaliyosajiliwa.</td></tr>';
   return;
-
  }
 
  allSubjects.forEach((data,index)=>{
-
   const tr=document.createElement("tr");
 
-  const values=[
-   index+1,
-   data.name||"",
-   (data.classes||[]).join(", "),
-   (data.combinationIds||[]).length
-  ];
-
-  values.forEach(value=>{
-
+  [index+1,data.name||"",(data.classes||[]).join(", "),(data.combinationIds||[]).length].forEach(value=>{
    const td=document.createElement("td");
    td.textContent=value;
    tr.appendChild(td);
-
   });
 
   const actions=document.createElement("td");
@@ -567,15 +509,12 @@ function renderSubjects(){
   actions.append(editBtn,deleteBtn);
   tr.appendChild(actions);
   subjectList.appendChild(tr);
-
  });
-
 }
 
 /* HIFADHI SOMO */
 
 subjectForm.addEventListener("submit",async e=>{
-
  e.preventDefault();
 
  const name=subjectName.value.trim();
@@ -591,20 +530,23 @@ subjectForm.addEventListener("submit",async e=>{
   return;
  }
 
- if(selectedCombinationIds.length===0 &&
-    classes.some(isAlevelClass)){
-
-  showMessage(
-   "Chagua combination zinazohusika na somo hili.",
-   "#fee2e2"
+ if(selectedCurriculum){
+  const invalidClasses=classes.filter(c=>
+   !selectedCurriculum.forms.includes(getFormNumber(c))
   );
 
-  return;
+  if(invalidClasses.length){
+   showMessage("Somo hili haliwezi kuhusishwa na madarasa: "+invalidClasses.join(", "),"#fee2e2");
+   return;
+  }
+ }
 
+ if(selectedCombinationIds.length===0 && classes.some(isAlevelClass)){
+  showMessage("Chagua combination zinazohusika na somo hili.","#fee2e2");
+  return;
  }
 
  try{
-
   saveBtn.disabled=true;
 
   const snapshot=await getDocs(collection(db,"subjects"));
@@ -615,138 +557,112 @@ subjectForm.addEventListener("submit",async e=>{
   );
 
   if(duplicate){
-   showMessage("Somo hili tayari lipo.","#fee2e2");
+   showMessage("Somo hili tayari lipo. Tumia Edit kuongeza madarasa au kurekebisha taarifa zake.","#fee2e2");
    return;
   }
 
-  const existing=editingId
-   ? allSubjects.find(x=>x.id===editingId)
-   : null;
-
-  const oldCombinationIds=existing?.combinationIds||[];
+  const existing=editingId?allSubjects.find(x=>x.id===editingId):null;
 
   const data={
-
    name,
    classes,
-
    combinationIds:classes.some(isAlevelClass)
-    ? selectedCombinationIds
-    : oldCombinationIds,
-
+    ?selectedCombinationIds
+    :(existing?.combinationIds||[]),
    updatedAt:serverTimestamp()
-
   };
 
-  if(editingId){
+  if(selectedCurriculum){
+   data.curriculum="new_2023";
+   data.subjectType=selectedCurriculum.subjectType;
+   data.forms=selectedCurriculum.forms;
+  }else if(existing){
+   data.curriculum=existing.curriculum||"";
+   data.subjectType=existing.subjectType||"";
+   data.forms=existing.forms||[];
+  }
 
+  if(editingId){
    await updateDoc(doc(db,"subjects",editingId),data);
    showMessage("Somo limehaririwa kikamilifu.");
-
   }else{
-
    await addDoc(collection(db,"subjects"),{
     ...data,
     createdAt:serverTimestamp()
    });
-
    showMessage("Somo limehifadhiwa kikamilifu.");
-
   }
 
   resetForm();
   await loadSubjects();
 
  }catch(error){
-
   showMessage("Hitilafu: "+error.message,"#fee2e2");
-
  }finally{
-
   saveBtn.disabled=false;
-
  }
-
 });
 
 /* HARIRI SOMO */
 
 function editSubject(id,data){
-
  editingId=id;
-
  subjectName.value=data.name||"";
-
  renderClassOptions(data.classes||[]);
-
  selectedCombinationIds=data.combinationIds||[];
 
- combinationSearch.value="";
+ selectedCurriculum=null;
+ newCurriculumSubject.value="";
+ curriculumInfo.textContent="";
 
+ combinationSearch.value="";
  renderCombinations();
 
  saveBtn.textContent="Hifadhi Mabadiliko";
  cancelBtn.style.display="block";
 
  showMessage("Unahariri: "+data.name,"#dbeafe");
-
  window.scrollTo({top:0,behavior:"smooth"});
-
 }
 
-/* RESET FORM */
+/* RESET */
 
 function resetForm(){
-
  editingId=null;
-
  subjectForm.reset();
-
  selectedCombinationIds=[];
-
+ selectedCurriculum=null;
+ curriculumInfo.textContent="";
  renderClassOptions([]);
-
  renderCombinations();
-
  saveBtn.textContent="Hifadhi Somo";
  cancelBtn.style.display="none";
-
 }
 
 cancelBtn.onclick=()=>{
-
  resetForm();
  message.textContent="";
-
 };
 
 /* FUTA SOMO */
 
 async function removeSubject(id,name){
-
  if(!confirm("Una uhakika unataka kufuta somo "+name+"?"))return;
 
  try{
-
   await deleteDoc(doc(db,"subjects",id));
-
   showMessage("Somo limefutwa.");
-
   await loadSubjects();
-
  }catch(error){
-
   showMessage("Imeshindwa kufuta: "+error.message,"#fee2e2");
-
  }
-
 }
 
-/* ANZA KUONYESHA COMBINATIONS */
+/* ANZA */
 
+renderCurriculumSubjects();
 renderCombinations();
 
 </script>
-
 </body>
 </html>
