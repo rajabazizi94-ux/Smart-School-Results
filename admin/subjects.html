@@ -9,13 +9,12 @@
 <style>
 *{box-sizing:border-box}
 body{
- margin:0;padding:15px;
- background:#f1f5f9;
+ margin:0;padding:15px;background:#f1f5f9;
  font-family:Arial,sans-serif;color:#172033;
 }
 .container{
- max-width:900px;margin:20px auto;
- background:white;padding:20px;border-radius:12px;
+ max-width:1000px;margin:20px auto;background:white;
+ padding:20px;border-radius:12px;
 }
 h2{color:#12345a}
 input,select,button{
@@ -27,13 +26,34 @@ button{
  background:#123c69;color:white;
  border:none;font-weight:bold;cursor:pointer;
 }
+button:disabled{opacity:.6}
 .delete{background:#dc2626}
 .edit{background:#0f766e}
+.cancel{background:#64748b}
+.section{
+ background:#f8fafc;padding:14px;
+ border:1px solid #e2e8f0;border-radius:9px;
+ margin:15px 0;
+}
+.options{
+ max-height:280px;overflow-y:auto;
+ border:1px solid #cbd5e1;
+ padding:8px;border-radius:7px;background:white;
+}
+.option{
+ display:flex;align-items:flex-start;
+ gap:9px;padding:8px;border-bottom:1px solid #eee;
+ font-size:14px;
+}
+.option input{
+ width:auto;margin:2px 0;
+}
+.option span{flex:1}
+.small{color:#64748b;font-size:12px}
+.message{padding:10px;margin:10px 0;border-radius:6px}
 table{width:100%;border-collapse:collapse;margin-top:20px}
 th,td{padding:10px;border:1px solid #ddd;text-align:left}
 th{background:#e2e8f0}
-.message{padding:10px;margin:10px 0;border-radius:6px}
-small{color:#64748b}
 @media(max-width:600px){
  .container{padding:12px}
  table{font-size:12px}
@@ -47,24 +67,54 @@ small{color:#64748b}
 
 <h2>SMART SCHOOL</h2>
 <h3>Subjects Management</h3>
-
-<p>Ongeza na simamia masomo ya shule.</p>
+<p>Usimamizi wa masomo ya O-Level na A-Level.</p>
 
 <form id="subjectForm">
 
 <label>Jina la Somo</label>
-<input id="subjectName" placeholder="Mfano: Basic Mathematics" required>
+<input id="subjectName"
+ placeholder="Mfano: Physics, History, Biology"
+ required>
 
-<label>Chagua Madarasa</label>
-<small>Unaweza kuchagua darasa moja au zaidi.</small>
-<div id="classOptions">
-Inapakia madarasa...
+<div class="section">
+<h3>Chagua Madarasa</h3>
+<p class="small">Unaweza kuchagua darasa moja au zaidi.</p>
+<div id="classOptions">Inapakia madarasa...</div>
+</div>
+
+<div class="section" id="alevelSection">
+<h3>Form Five na Form Six – Combinations</h3>
+
+<p class="small">
+Sehemu hii inatumika kwa masomo ya A-Level.
+Tafuta combination kwa code au jina, kisha chagua
+combinations ambazo somo hili linahusika.
+</p>
+
+<input id="combinationSearch"
+placeholder="Tafuta: PCM, PCB, History, Geography...">
+
+<div style="display:flex;gap:8px;flex-wrap:wrap">
+<button type="button" id="selectVisible"
+style="width:auto">Chagua Zinazoonekana</button>
+
+<button type="button" id="clearCombinations"
+class="cancel" style="width:auto">
+Ondoa Chaguo
+</button>
+</div>
+
+<p id="combinationCount" class="small">
+Hakuna combination iliyochaguliwa.
+</p>
+
+<div id="combinationOptions" class="options"></div>
 </div>
 
 <button type="submit" id="saveBtn">Hifadhi Somo</button>
 
 <button type="button" id="cancelBtn"
-style="display:none;background:#64748b">
+class="cancel" style="display:none">
 Ghairi Kuhariri
 </button>
 
@@ -81,11 +131,12 @@ Ghairi Kuhariri
 <th>Na.</th>
 <th>Somo</th>
 <th>Madarasa</th>
+<th>Idadi ya Combinations</th>
 <th>Vitendo</th>
 </tr>
 </thead>
 <tbody id="subjectList">
-<tr><td colspan="4">Inapakia...</td></tr>
+<tr><td colspan="5">Inapakia...</td></tr>
 </tbody>
 </table>
 </div>
@@ -111,14 +162,121 @@ const subjectList=document.getElementById("subjectList");
 const message=document.getElementById("message");
 const saveBtn=document.getElementById("saveBtn");
 const cancelBtn=document.getElementById("cancelBtn");
+const combinationSearch=document.getElementById("combinationSearch");
+const combinationOptions=document.getElementById("combinationOptions");
+const combinationCount=document.getElementById("combinationCount");
+const alevelSection=document.getElementById("alevelSection");
 
 let editingId=null;
 let availableClasses=[];
+let allSubjects=[];
+let selectedCombinationIds=[];
+
+/*
+ MTAALA WA TIE 2023
+ Combinations 1-59 na 60-78.
+ IDs zinatofautisha combinations hata pale
+ ambapo codes zinafanana.
+*/
+
+const combinations=[
+
+["C01","Social Science","History, Geography and Kiswahili","HGK"],
+["C02","Social Science","History, Geography and English Language","HGL"],
+["C03","Social Science","History, Geography and French","HGF"],
+["C04","Social Science","History, Geography and Arabic","HGAr"],
+["C05","Social Science","History, Geography and Chinese","HGCh"],
+["C06","Social Science","History, Geography and Fasihi ya Kiswahili","HGFa"],
+["C07","Social Science","History, Geography and Literature in English","HGLi"],
+
+["C08","Language","Kiswahili, English Language and French","KLF"],
+["C09","Language","Kiswahili, English Language and Arabic","KLAr"],
+["C10","Language","Kiswahili, English Language and Chinese","KLCh"],
+["C11","Language","Kiswahili, Arabic and Chinese","KArCh"],
+["C12","Language","Kiswahili, Arabic and French","KArF"],
+["C13","Language","English Language, French and Arabic","LFAr"],
+["C14","Language","English Language, French and Chinese","LFCh"],
+["C15","Language","French, Arabic and Chinese","FArCh"],
+["C16","Language","History, English Language and French","HLF"],
+["C17","Language","History, English Language and Arabic","HLAr"],
+["C18","Language","History, English Language and Chinese","HLCh"],
+
+["C19","Business Studies","Economics, Business Studies and Accountancy","EBuAc"],
+["C20","Business Studies","Economics, Geography and Mathematics","EGM"],
+["C21","Business Studies","Economics, Computer Science and Mathematics","ECsM"],
+["C22","Business Studies","Business Studies, Accountancy and Computer Science","BuAcCs"],
+["C23","Business Studies","Business Studies, Accountancy and Mathematics","BuAcM"],
+
+["C24","Science","Physics, Chemistry and Mathematics","PCM"],
+["C25","Science","Physics, Chemistry and Biology","PCB"],
+["C26","Science","Physics, Mathematics and Computer Science","PMCs"],
+["C27","Science","Chemistry, Biology and Agriculture","CBA"],
+["C28","Science","Chemistry, Biology and Food and Human Nutrition","CBN"],
+
+["C29","Sports","Biology, Food and Human Nutrition and Sports","BNS"],
+["C30","Sports","English Language, Music and Sports","LMS"],
+["C31","Sports","Kiswahili, Music and Sports","KMS"],
+["C32","Sports","Fasihi ya Kiswahili, Music and Sports","FaMS"],
+["C33","Sports","Literature in English, Music and Sports","LiMS"],
+["C34","Sports","French, Music and Sports","FMS"],
+["C35","Sports","Arabic, Music and Sports","ArMS"],
+
+["C36","Arts","Kiswahili, English Language and Theatre Arts","KLT"],
+["C37","Arts","Kiswahili, French and Theatre Arts","KFT"],
+["C38","Arts","Fasihi ya Kiswahili, English Language and Theatre Arts","FaLT"],
+["C39","Arts","Kiswahili, Literature in English and Theatre Arts","KLiT"],
+["C40","Arts","Kiswahili, English Language and Music","KLM"],
+["C41","Arts","Kiswahili, French and Music","KFM"],
+["C42","Arts","Fasihi ya Kiswahili, English Language and Music","FaLM"],
+["C43","Arts","Kiswahili, Literature in English and Music","KLiM"],
+["C44","Arts","Kiswahili, English Language and Fine Art","KLFi"],
+["C45","Arts","Kiswahili, French and Fine Art","KFFi"],
+["C46","Arts","Fasihi ya Kiswahili, English Language and Fine Art","FaLFi"],
+["C47","Arts","Kiswahili, Literature in English and Fine Art","KLiFi"],
+["C48","Arts","Kiswahili, Textile and Garment Construction and Fine Art","KTeFi"],
+["C49","Arts","English Language, Textile and Garment Construction and Fine Art","LTeFi"],
+["C50","Arts","Arabic, Textile and Garment Construction and Fine Art","ArTeFi"],
+["C51","Arts","Chinese, Textile and Garment Construction and Fine Art","ChiTeFi"],
+
+["C52","Religious Education","Islamic Knowledge, History and Geography","IHG"],
+["C53","Religious Education","Divinity, History and Geography","DHG"],
+["C54","Religious Education","Islamic Knowledge, History and Arabic","IHAr"],
+["C55","Religious Education","Divinity, History and Arabic","DHAr"],
+["C56","Religious Education","Divinity, History and English Language","DHL"],
+["C57","Religious Education","Islamic Knowledge, History and English Language","IHL"],
+["C58","Religious Education","Divinity, History and Kiswahili","DHK"],
+["C59","Religious Education","Islamic Knowledge, History and Kiswahili","IHK"],
+
+["A60","Amali","Physics, Mathematics and Computer Science","PMCs"],
+["A61","Amali","Mathematics, Economics and Business Studies","MEBu"],
+["A62","Amali","Economics, Computer Science and Mathematics","ECsM"],
+["A63","Amali","Business Studies, Economics and English Language","BuEL"],
+["A64","Amali","Tourism, English Language and French","TLF"],
+["A65","Amali","Business Studies, English Language and French","BuLF"],
+["A66","Amali","French, English Language and Economics","FLE"],
+["A67","Amali","Business Studies, Economics and French","BuEF"],
+["A68","Amali","Agriculture, Biology and Economics","ABE"],
+["A69","Amali","Biology, Mathematics and Agriculture","BMA"],
+["A70","Amali","Economics, Computer Science and Mathematics","ECsM"],
+["A71","Amali","English Language, Music and Chinese / French / Arabic","LMuCh / LMuF / LMuAr"],
+["A72","Amali","Business Studies, Economics and French / Chinese / Arabic","BuEF / BuECh / BuEAr"],
+["A73","Amali","English Language, Theatre Arts and French / Chinese / Arabic","LTF / LTCh / LAr"],
+["A74","Amali","French, English Language and Sports","FLS"],
+["A75","Amali","English Language, Chinese and Sports","LChS"],
+["A76","Amali","Business Studies, Mathematics and Computer Science","BMC"],
+["A77","Amali","Business Studies, Economics and English Language","BuEL"],
+["A78","Amali","Economics, Computer Science and Mathematics","ECsM"]
+
+];
 
 function showMessage(msg,color="#dcfce7"){
  message.className="message";
  message.style.background=color;
  message.textContent=msg;
+}
+
+function isAlevelClass(name){
+ return /form\s*(five|5|six|6)/i.test(name||"");
 }
 
 onAuthStateChanged(auth,async user=>{
@@ -155,7 +313,7 @@ async function loadClasses(){
  snapshot.forEach(item=>{
   availableClasses.push({
    id:item.id,
-   name:item.data().name
+   name:item.data().name||""
   });
  });
 
@@ -172,19 +330,21 @@ function renderClassOptions(selected=[]){
 
  availableClasses.forEach(item=>{
   const label=document.createElement("label");
-  label.style.display="block";
-  label.style.padding="5px";
+  label.className="option";
 
   const checkbox=document.createElement("input");
   checkbox.type="checkbox";
   checkbox.value=item.name;
   checkbox.checked=selected.includes(item.name);
-  checkbox.style.width="auto";
-  checkbox.style.marginRight="8px";
 
-  label.append(checkbox,document.createTextNode(item.name));
+  const span=document.createElement("span");
+  span.textContent=item.name;
+
+  label.append(checkbox,span);
   classOptions.appendChild(label);
  });
+
+ updateAlevelVisibility();
 }
 
 function getSelectedClasses(){
@@ -193,27 +353,130 @@ function getSelectedClasses(){
  )].map(item=>item.value);
 }
 
-async function loadSubjects(){
- const snapshot=await getDocs(collection(db,"subjects"));
+function updateAlevelVisibility(){
+ const selected=getSelectedClasses();
+ const hasAlevel=selected.some(isAlevelClass);
 
- subjectList.innerHTML="";
+ alevelSection.style.display=hasAlevel?"block":"none";
 
- if(snapshot.empty){
-  subjectList.innerHTML=
-  '<tr><td colspan="4">Hakuna masomo yaliyosajiliwa.</td></tr>';
+ if(!hasAlevel){
+  selectedCombinationIds=[];
+  renderCombinations();
+ }
+}
+
+classOptions.addEventListener("change",updateAlevelVisibility);
+
+function renderCombinations(){
+ const search=combinationSearch.value.trim().toLowerCase();
+
+ combinationOptions.innerHTML="";
+
+ const filtered=combinations.filter(item=>
+  item.join(" ").toLowerCase().includes(search)
+ );
+
+ if(filtered.length===0){
+  combinationOptions.textContent="Hakuna combination iliyopatikana.";
+  updateCombinationCount();
   return;
  }
 
- let number=1;
+ filtered.forEach(item=>{
+  const [id,area,name,code]=item;
 
- snapshot.forEach(item=>{
-  const data=item.data();
+  const label=document.createElement("label");
+  label.className="option";
+
+  const checkbox=document.createElement("input");
+  checkbox.type="checkbox";
+  checkbox.value=id;
+  checkbox.checked=selectedCombinationIds.includes(id);
+
+  checkbox.addEventListener("change",()=>{
+   if(checkbox.checked){
+    if(!selectedCombinationIds.includes(id)){
+     selectedCombinationIds.push(id);
+    }
+   }else{
+    selectedCombinationIds=
+     selectedCombinationIds.filter(x=>x!==id);
+   }
+   updateCombinationCount();
+  });
+
+  const span=document.createElement("span");
+
+  const strong=document.createElement("strong");
+  strong.textContent=code+" – "+name;
+
+  const small=document.createElement("div");
+  small.className="small";
+  small.textContent=area+" | "+id;
+
+  span.append(strong,small);
+  label.append(checkbox,span);
+  combinationOptions.appendChild(label);
+ });
+
+ updateCombinationCount();
+}
+
+function updateCombinationCount(){
+ combinationCount.textContent=
+ selectedCombinationIds.length+
+ " combination zimechaguliwa.";
+}
+
+combinationSearch.addEventListener("input",renderCombinations);
+
+document.getElementById("selectVisible").onclick=()=>{
+ const search=combinationSearch.value.trim().toLowerCase();
+
+ combinations.forEach(item=>{
+  if(item.join(" ").toLowerCase().includes(search)){
+   if(!selectedCombinationIds.includes(item[0])){
+    selectedCombinationIds.push(item[0]);
+   }
+  }
+ });
+
+ renderCombinations();
+};
+
+document.getElementById("clearCombinations").onclick=()=>{
+ selectedCombinationIds=[];
+ renderCombinations();
+};
+
+async function loadSubjects(){
+ const snapshot=await getDocs(collection(db,"subjects"));
+
+ allSubjects=snapshot.docs.map(item=>({
+  id:item.id,
+  ...item.data()
+ }));
+
+ renderSubjects();
+}
+
+function renderSubjects(){
+ subjectList.innerHTML="";
+
+ if(allSubjects.length===0){
+  subjectList.innerHTML=
+  '<tr><td colspan="5">Hakuna masomo yaliyosajiliwa.</td></tr>';
+  return;
+ }
+
+ allSubjects.forEach((data,index)=>{
   const tr=document.createElement("tr");
 
   const values=[
-   number++,
+   index+1,
    data.name||"",
-   (data.classes||[]).join(", ")
+   (data.classes||[]).join(", "),
+   (data.combinationIds||[]).length
   ];
 
   values.forEach(value=>{
@@ -227,12 +490,12 @@ async function loadSubjects(){
   const editBtn=document.createElement("button");
   editBtn.textContent="Edit";
   editBtn.className="edit";
-  editBtn.onclick=()=>editSubject(item.id,data);
+  editBtn.onclick=()=>editSubject(data.id,data);
 
   const deleteBtn=document.createElement("button");
   deleteBtn.textContent="Delete";
   deleteBtn.className="delete";
-  deleteBtn.onclick=()=>removeSubject(item.id,data.name);
+  deleteBtn.onclick=()=>removeSubject(data.id,data.name);
 
   actions.append(editBtn,deleteBtn);
   tr.appendChild(actions);
@@ -245,6 +508,7 @@ subjectForm.addEventListener("submit",async e=>{
 
  const name=subjectName.value.trim();
  const classes=getSelectedClasses();
+ const hasAlevel=classes.some(isAlevelClass);
 
  if(!name){
   showMessage("Andika jina la somo.","#fee2e2");
@@ -253,6 +517,14 @@ subjectForm.addEventListener("submit",async e=>{
 
  if(classes.length===0){
   showMessage("Chagua angalau darasa moja.","#fee2e2");
+  return;
+ }
+
+ if(hasAlevel && selectedCombinationIds.length===0){
+  showMessage(
+   "Chagua combination zinazohusika na somo hili.",
+   "#fee2e2"
+  );
   return;
  }
 
@@ -271,22 +543,29 @@ subjectForm.addEventListener("submit",async e=>{
    return;
   }
 
+  const existing=editingId
+   ? allSubjects.find(x=>x.id===editingId)
+   : null;
+
+  const oldCombinationIds=existing?.combinationIds||[];
+
+  const data={
+   name,
+   classes,
+   combinationIds:hasAlevel
+    ? selectedCombinationIds
+    : oldCombinationIds,
+   updatedAt:serverTimestamp()
+  };
+
   if(editingId){
-   await updateDoc(doc(db,"subjects",editingId),{
-    name,
-    classes,
-    updatedAt:serverTimestamp()
-   });
-
+   await updateDoc(doc(db,"subjects",editingId),data);
    showMessage("Somo limehaririwa kikamilifu.");
-
   }else{
    await addDoc(collection(db,"subjects"),{
-    name,
-    classes,
+    ...data,
     createdAt:serverTimestamp()
    });
-
    showMessage("Somo limehifadhiwa kikamilifu.");
   }
 
@@ -303,9 +582,16 @@ subjectForm.addEventListener("submit",async e=>{
 function editSubject(id,data){
  editingId=id;
  subjectName.value=data.name||"";
+
  renderClassOptions(data.classes||[]);
+
+ selectedCombinationIds=data.combinationIds||[];
+ combinationSearch.value="";
+ renderCombinations();
+
  saveBtn.textContent="Hifadhi Mabadiliko";
  cancelBtn.style.display="block";
+
  showMessage("Unahariri: "+data.name,"#dbeafe");
  window.scrollTo({top:0,behavior:"smooth"});
 }
@@ -313,7 +599,11 @@ function editSubject(id,data){
 function resetForm(){
  editingId=null;
  subjectForm.reset();
+ selectedCombinationIds=[];
+
  renderClassOptions([]);
+ renderCombinations();
+
  saveBtn.textContent="Hifadhi Somo";
  cancelBtn.style.display="none";
 }
@@ -334,6 +624,9 @@ async function removeSubject(id,name){
   showMessage("Imeshindwa kufuta: "+error.message,"#fee2e2");
  }
 }
+
+renderCombinations();
 </script>
+
 </body>
 </html>
