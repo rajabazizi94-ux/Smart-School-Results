@@ -1,31 +1,38 @@
 
+
 <!DOCTYPE html>
 <html lang="sw">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Results Management | Smart School</title>
+<title>NECTA Style Results | Smart School</title>
 
 <style>
 *{box-sizing:border-box}
+
 body{
  margin:0;
  font-family:Arial,sans-serif;
  background:#eef2f7;
  color:#172b45;
 }
+
 header{
  background:#101d35;
  color:white;
- padding:20px;
+ padding:18px;
 }
+
 header h2{margin:0}
+header p{margin:6px 0}
 header a{color:#ffd166}
+
 .container{
- max-width:1100px;
+ max-width:1400px;
  margin:20px auto;
  padding:15px;
 }
+
 .card{
  background:white;
  padding:20px;
@@ -33,12 +40,14 @@ header a{color:#ffd166}
  margin-bottom:20px;
  box-shadow:0 3px 12px #0001;
 }
+
 label{
  display:block;
  margin-top:15px;
  font-weight:bold;
 }
-select,input,button{
+
+select,button{
  width:100%;
  padding:12px;
  margin-top:7px;
@@ -46,6 +55,7 @@ select,input,button{
  border-radius:7px;
  font-size:15px;
 }
+
 button{
  background:#172b45;
  color:white;
@@ -53,39 +63,218 @@ button{
  cursor:pointer;
  font-weight:bold;
 }
+
+button:disabled{
+ opacity:.5;
+ cursor:not-allowed;
+}
+
+.actions{
+ display:grid;
+ grid-template-columns:1fr 1fr;
+ gap:10px;
+ margin-top:15px;
+}
+
+.print-btn{background:#087443}
+.refresh-btn{background:#315b91}
+
 .message{
  padding:12px;
  margin-top:12px;
  border-radius:7px;
+ display:none;
 }
+
 .success{background:#d8f5df;color:#145c29}
 .error{background:#ffe0e0;color:#8b1717}
-.table-wrap{overflow-x:auto}
-table{
- width:100%;
- border-collapse:collapse;
- min-width:650px;
-}
-th,td{
- padding:11px;
- border-bottom:1px solid #ddd;
- text-align:center;
-}
-th{background:#e8edf5}
+
 .stats{
  display:grid;
- grid-template-columns:repeat(3,1fr);
+ grid-template-columns:repeat(4,1fr);
  gap:12px;
 }
+
 .stat{
  background:#f1f5f9;
  padding:15px;
  border-radius:8px;
  text-align:center;
 }
-.stat h2{margin:8px 0}
-@media(max-width:600px){
+
+.stat h2{
+ margin:8px 0;
+ font-size:25px;
+}
+
+.stat p{
+ margin:0;
+ color:#64748b;
+ font-size:13px;
+}
+
+.table-wrap{
+ overflow-x:auto;
+}
+
+table{
+ width:100%;
+ border-collapse:collapse;
+ min-width:850px;
+}
+
+th,td{
+ padding:10px 8px;
+ border:1px solid #d7dee8;
+ text-align:center;
+ font-size:12px;
+}
+
+th{
+ background:#172b45;
+ color:white;
+}
+
+tbody tr:nth-child(even){
+ background:#f5f7fa;
+}
+
+.student-name{
+ text-align:left;
+ font-weight:bold;
+}
+
+.grade-A{color:#087443;font-weight:bold}
+.grade-B{color:#1672b8;font-weight:bold}
+.grade-C{color:#7555a5;font-weight:bold}
+.grade-D{color:#bd7410;font-weight:bold}
+.grade-F{color:#b83232;font-weight:bold}
+
+.division{
+ font-weight:bold;
+ white-space:nowrap;
+}
+
+.result-heading{
+ text-align:center;
+ border-bottom:2px solid #172b45;
+ padding-bottom:15px;
+ margin-bottom:20px;
+}
+
+.result-heading h2{
+ margin:5px;
+ font-size:21px;
+}
+
+.result-heading p{
+ margin:5px;
+ font-size:13px;
+}
+
+.legend{
+ font-size:12px;
+ line-height:1.8;
+ color:#475569;
+}
+
+.note{
+ background:#fff8e6;
+ border-left:4px solid #d6ad55;
+ padding:12px;
+ font-size:12px;
+ margin-top:15px;
+}
+
+@media(max-width:700px){
  .stats{grid-template-columns:1fr 1fr}
+ .card{padding:13px}
+ .actions{grid-template-columns:1fr}
+}
+
+@media print{
+
+ @page{
+  size:A4 landscape;
+  margin:10mm;
+ }
+
+ body{
+  background:white;
+  color:black;
+ }
+
+ header,.selection-card,.actions,
+ #message,.no-print{
+  display:none!important;
+ }
+
+ .container{
+  max-width:none;
+  margin:0;
+  padding:0;
+ }
+
+ .card{
+  box-shadow:none;
+  border:0;
+  padding:5px;
+  margin:0;
+ }
+
+ #resultsArea{
+  display:block!important;
+ }
+
+ .result-heading{
+  border-bottom:2px solid black;
+ }
+
+ .stats{
+  grid-template-columns:repeat(4,1fr);
+  margin-bottom:15px;
+ }
+
+ .stat{
+  border:1px solid #999;
+  background:white;
+  padding:8px;
+ }
+
+ .stat h2{font-size:17px}
+
+ table{
+  min-width:0;
+  width:100%;
+ }
+
+ th,td{
+  font-size:9px;
+  padding:5px 3px;
+  border:1px solid #777;
+  color:black;
+ }
+
+ th{
+  background:#e5e5e5!important;
+  color:black!important;
+  -webkit-print-color-adjust:exact;
+  print-color-adjust:exact;
+ }
+
+ tr{
+  page-break-inside:avoid;
+ }
+
+ .grade-A,.grade-B,.grade-C,.grade-D,.grade-F{
+  color:black;
+ }
+
+ .note{
+  border:1px solid #777;
+  background:white;
+ }
+
 }
 </style>
 </head>
@@ -93,94 +282,148 @@ th{background:#e8edf5}
 <body>
 
 <header>
-<h2>📊 SMART SCHOOL</h2>
-<p>Results Management System</p>
-<a href="dashboard.html">← Back to Dashboard</a>
+ <h2>🎓 SMART SCHOOL</h2>
+ <p>NECTA Style Results Management</p>
+ <a href="dashboard.html">← Back to Dashboard</a>
 </header>
 
 <div class="container">
 
-<div class="card">
+ <div class="card selection-card">
 
-<h3>📋 Select Examination</h3>
+  <h3>📋 Chagua Mtihani na Darasa</h3>
 
-<label>Examination</label>
-<select id="examSelect">
-<option value="">Loading examinations...</option>
-</select>
+  <label>Examination</label>
+  <select id="examSelect">
+   <option value="">Loading examinations...</option>
+  </select>
 
-<label>Class</label>
-<select id="classSelect">
-<option value="">Select Examination First</option>
-</select>
+  <label>Class</label>
+  <select id="classSelect">
+   <option value="">Select Examination First</option>
+  </select>
 
-<button id="loadBtn" style="margin-top:20px">
-VIEW RESULTS
-</button>
+  <button id="loadBtn" style="margin-top:20px">
+   VIEW RESULTS
+  </button>
 
-<div id="message"></div>
+  <div id="message" class="message"></div>
 
-</div>
+ </div>
 
-<div id="resultsArea" style="display:none">
+ <div id="resultsArea" style="display:none">
 
-<div class="card">
+  <div class="card">
 
-<h3 id="examTitle">Examination Results</h3>
-<p id="classTitle"></p>
+   <div class="result-heading">
+    <h2>SMART SCHOOL</h2>
+    <p>SECONDARY SCHOOL EXAMINATION RESULTS</p>
+    <h2 id="examTitle">EXAMINATION RESULTS</h2>
+    <p id="classTitle"></p>
+    <p id="yearTitle"></p>
+   </div>
 
-<div class="stats">
+   <div class="stats">
 
-<div class="stat">
-<p>Total Students</p>
-<h2 id="studentCount">0</h2>
-</div>
+    <div class="stat">
+     <p>Wanafunzi wenye matokeo</p>
+     <h2 id="studentCount">0</h2>
+    </div>
 
-<div class="stat">
-<p>Class Average</p>
-<h2 id="classAverage">0</h2>
-</div>
+    <div class="stat">
+     <p>Division I</p>
+     <h2 id="divisionOne">0</h2>
+    </div>
 
-<div class="stat">
-<p>Highest Average</p>
-<h2 id="highestAverage">0</h2>
-</div>
+    <div class="stat">
+     <p>Division II</p>
+     <h2 id="divisionTwo">0</h2>
+    </div>
 
-</div>
+    <div class="stat">
+     <p>Division III</p>
+     <h2 id="divisionThree">0</h2>
+    </div>
 
-</div>
+    <div class="stat">
+     <p>Division IV</p>
+     <h2 id="divisionFour">0</h2>
+    </div>
 
-<div class="card">
+    <div class="stat">
+     <p>Division 0</p>
+     <h2 id="divisionZero">0</h2>
+    </div>
 
-<h3>🏆 Students Results</h3>
+    <div class="stat">
+     <p>Class Average</p>
+     <h2 id="classAverage">0%</h2>
+    </div>
 
-<div class="table-wrap">
+    <div class="stat">
+     <p>Pass Rate</p>
+     <h2 id="passRate">0%</h2>
+    </div>
 
-<table>
-<thead>
-<tr>
-<th>Position</th>
-<th>Admission No.</th>
-<th>Student Name</th>
-<th>Total Marks</th>
-<th>Average</th>
-<th>Subjects</th>
-</tr>
-</thead>
+   </div>
 
-<tbody id="resultsTable">
-<tr>
-<td colspan="6">No results loaded.</td>
-</tr>
-</tbody>
+   <div class="actions no-print">
+    <button class="print-btn" onclick="window.print()">
+     🖨️ PRINT / SAVE PDF
+    </button>
 
-</table>
+    <button class="refresh-btn" onclick="location.reload()">
+     ↻ REFRESH RESULTS
+    </button>
+   </div>
 
-</div>
+  </div>
 
-</div>
+  <div class="card">
 
-</div>
+   <h3>🏆 STUDENTS EXAMINATION RESULTS</h3>
+
+   <div class="table-wrap">
+
+    <table id="resultsTable">
+     <thead id="resultsHead"></thead>
+     <tbody id="resultsBody"></tbody>
+    </table>
+
+   </div>
+
+   <div class="note">
+    Division huhesabiwa kwa kutumia jumla ya pointi za masomo saba bora.
+    Pointi chache zinaonyesha ufaulu bora zaidi.
+   </div>
+
+  </div>
+
+  <div class="card">
+
+   <h3>📖 GRADE AND DIVISION GUIDE</h3>
+
+   <div class="legend">
+    <b>GRADE:</b>
+    A = 75–100 (1 point) |
+    B = 65–74 (2 points) |
+    C = 45–64 (3 points) |
+    D = 30–44 (4 points) |
+    F = 0–29 (5 points).
+
+    <br>
+
+    <b>DIVISION:</b>
+    I = 7–17 points |
+    II = 18–21 points |
+    III = 22–25 points |
+    IV = 26–33 points |
+    0 = 34–35 points.
+   </div>
+
+  </div>
+
+ </div>
 
 </div>
 
@@ -200,27 +443,85 @@ import {
  getDoc
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
 
+
 const examSelect=document.getElementById("examSelect");
 const classSelect=document.getElementById("classSelect");
 const loadBtn=document.getElementById("loadBtn");
 const message=document.getElementById("message");
 const resultsArea=document.getElementById("resultsArea");
-const resultsTable=document.getElementById("resultsTable");
 
 let exams=[];
-let examSubjects=[];
 let students=[];
 let marks=[];
 let authorized=false;
 
+
 function showMessage(text,type){
+
  message.textContent=text;
  message.className="message "+type;
+ message.style.display="block";
+
 }
 
+
 function normalise(value){
+
  return String(value??"").trim().toLowerCase();
+
 }
+
+
+function getGrade(score){
+
+ if(score>=75)return {grade:"A",point:1};
+ if(score>=65)return {grade:"B",point:2};
+ if(score>=45)return {grade:"C",point:3};
+ if(score>=30)return {grade:"D",point:4};
+
+ return {grade:"F",point:5};
+
+}
+
+
+function getDivision(subjectResults){
+
+ const graded=subjectResults
+  .filter(item=>item.score!==null)
+  .map(item=>item.point);
+
+ if(graded.length===0){
+  return {division:"-",points:"-"};
+ }
+
+ if(graded.length>=7){
+
+  const bestSeven=[...graded]
+   .sort((a,b)=>a-b)
+   .slice(0,7);
+
+  const points=bestSeven.reduce((a,b)=>a+b,0);
+
+  if(points<=17)return {division:"I",points};
+  if(points<=21)return {division:"II",points};
+  if(points<=25)return {division:"III",points};
+  if(points<=33)return {division:"IV",points};
+
+  return {division:"0",points};
+
+ }
+
+ const hasCOrBetter=graded.some(point=>point<=3);
+ const numberOfD=graded.filter(point=>point===4).length;
+
+ if(hasCOrBetter||numberOfD>=2){
+  return {division:"IV",points:"N/A"};
+ }
+
+ return {division:"0",points:"N/A"};
+
+}
+
 
 onAuthStateChanged(auth,async(user)=>{
 
@@ -240,6 +541,7 @@ onAuthStateChanged(auth,async(user)=>{
    await signOut(auth);
    location.href="../index.html";
    return;
+
   }
 
   authorized=true;
@@ -248,11 +550,15 @@ onAuthStateChanged(auth,async(user)=>{
 
  }catch(error){
 
-  showMessage("Admin verification error: "+error.message,"error");
+  showMessage(
+   "Admin verification error: "+error.message,
+   "error"
+  );
 
  }
 
 });
+
 
 async function loadExaminations(){
 
@@ -263,54 +569,74 @@ async function loadExaminations(){
   ...item.data()
  }));
 
- examSelect.innerHTML='<option value="">Select Examination</option>';
+ examSelect.innerHTML=
+  '<option value="">Select Examination</option>';
 
  exams.forEach(exam=>{
 
   const option=document.createElement("option");
+
   option.value=exam.id;
+
   option.textContent=
-   (exam.name||"Examination")+" - "+(exam.academicYear||"");
+   (exam.name||"Examination")+" - "+
+   (exam.academicYear||"");
 
   examSelect.appendChild(option);
 
  });
 
  if(exams.length===0){
-  showMessage("No examinations found.","error");
+
+  showMessage("Hakuna mitihani iliyopatikana.","error");
+
  }
 
 }
+
 
 examSelect.addEventListener("change",()=>{
 
  const exam=exams.find(item=>item.id===examSelect.value);
 
- classSelect.innerHTML='<option value="">Select Class</option>';
+ classSelect.innerHTML=
+  '<option value="">Select Class</option>';
+
+ resultsArea.style.display="none";
 
  if(!exam)return;
 
  (exam.classNames||[]).forEach(className=>{
 
   const option=document.createElement("option");
+
   option.value=className;
   option.textContent=className;
+
   classSelect.appendChild(option);
 
  });
 
 });
 
+
 loadBtn.addEventListener("click",async()=>{
 
- if(!authorized)return;
+ if(!authorized){
+
+  showMessage("Admin verification is not complete.","error");
+  return;
+
+ }
 
  const examId=examSelect.value;
  const selectedClass=classSelect.value;
 
  if(!examId||!selectedClass){
-  showMessage("Please select examination and class.","error");
+
+  showMessage("Tafadhali chagua mtihani na darasa.","error");
   return;
+
  }
 
  loadBtn.disabled=true;
@@ -320,13 +646,11 @@ loadBtn.addEventListener("click",async()=>{
 
   const [
    studentsSnap,
-   marksSnap,
-   subjectsSnap
+   marksSnap
   ]=await Promise.all([
 
    getDocs(collection(db,"students")),
-   getDocs(collection(db,"marks")),
-   getDocs(collection(db,"examSubjects"))
+   getDocs(collection(db,"marks"))
 
   ]);
 
@@ -340,16 +664,14 @@ loadBtn.addEventListener("click",async()=>{
    ...item.data()
   }));
 
-  examSubjects=subjectsSnap.docs.map(item=>({
-   id:item.id,
-   ...item.data()
-  }));
-
   displayResults(examId,selectedClass);
 
  }catch(error){
 
-  showMessage("Unable to load results: "+error.message,"error");
+  showMessage(
+   "Imeshindwa kupata matokeo: "+error.message,
+   "error"
+  );
 
  }finally{
 
@@ -359,6 +681,7 @@ loadBtn.addEventListener("click",async()=>{
  }
 
 });
+
 
 function displayResults(examId,selectedClass){
 
@@ -373,24 +696,51 @@ function displayResults(examId,selectedClass){
   normalise(mark.className)===normalise(selectedClass)
  );
 
- const subjectRecord=examSubjects.find(record=>
-  record.examId===examId&&
-  normalise(record.className)===normalise(selectedClass)
- );
-
- const subjectNames=subjectRecord?.subjectNames||[];
-
  if(classStudents.length===0){
-  showMessage("No students found in this class.","error");
+
   resultsArea.style.display="none";
+
+  showMessage(
+   "Hakuna wanafunzi waliopatikana katika darasa hili.",
+   "error"
+  );
+
   return;
+
  }
 
  if(classMarks.length===0){
-  showMessage("No marks have been submitted for this class and examination.","error");
+
   resultsArea.style.display="none";
+
+  showMessage(
+   "Bado hakuna alama zilizohifadhiwa kwa darasa hili.",
+   "error"
+  );
+
   return;
+
  }
+
+
+ // Pata majina ya masomo kutoka kwenye alama zilizohifadhiwa
+
+ const subjectNames=[...new Set(
+  classMarks
+   .map(mark=>String(mark.subjectName||"").trim())
+   .filter(name=>name!=="")
+ )].sort((a,b)=>a.localeCompare(b));
+
+
+ if(subjectNames.length===0){
+
+  showMessage("Hakuna masomo yaliyopatikana kwenye alama.","error");
+  return;
+
+ }
+
+
+ // Tengeneza matokeo ya kila mwanafunzi
 
  const results=classStudents.map(student=>{
 
@@ -398,84 +748,297 @@ function displayResults(examId,selectedClass){
    mark.studentId===student.id
   );
 
-  let total=0;
-  let maximum=0;
+  const subjectResults=subjectNames.map(subjectName=>{
 
-  studentMarks.forEach(mark=>{
-   total+=Number(mark.score)||0;
-   maximum+=Number(mark.maxMarks)||0;
+   const mark=studentMarks.find(item=>
+    normalise(item.subjectName)===normalise(subjectName)
+   );
+
+   if(!mark){
+
+    return {
+     subjectName,
+     score:null,
+     grade:"-",
+     point:null
+    };
+
+   }
+
+   const rawScore=Number(mark.score);
+   const maximum=Number(mark.maxMarks);
+
+   if(!Number.isFinite(rawScore)||
+      !Number.isFinite(maximum)||
+      maximum<=0){
+
+    return {
+     subjectName,
+     score:null,
+     grade:"-",
+     point:null
+    };
+
+   }
+
+   const percentage=(rawScore/maximum)*100;
+   const rounded=Math.round(percentage*100)/100;
+
+   const gradeInfo=getGrade(percentage);
+
+   return {
+    subjectName,
+    score:rounded,
+    grade:gradeInfo.grade,
+    point:gradeInfo.point
+   };
+
   });
 
-  const average=maximum>0?(total/maximum)*100:0;
+
+  const validSubjects=subjectResults.filter(item=>
+   item.score!==null
+  );
+
+  const total=validSubjects.reduce((sum,item)=>
+   sum+item.score,0
+  );
+
+  const average=validSubjects.length?
+   total/validSubjects.length:0;
+
+  const divisionInfo=getDivision(subjectResults);
 
   return {
+
    ...student,
+
+   subjectResults,
    total,
-   maximum,
    average,
-   subjects:studentMarks.length
+   subjectCount:validSubjects.length,
+
+   division:divisionInfo.division,
+   points:divisionInfo.points
+
   };
 
- }).filter(student=>student.subjects>0);
+ }).filter(student=>student.subjectCount>0);
 
- results.sort((a,b)=>b.average-a.average);
 
- let totalAverage=0;
+ if(results.length===0){
 
- results.forEach((student,index)=>{
-  student.position=index+1;
-  totalAverage+=student.average;
+  resultsArea.style.display="none";
+
+  showMessage(
+   "Hakuna mwanafunzi mwenye alama zilizokamilika.",
+   "error"
+  );
+
+  return;
+
+ }
+
+
+ // Panga wanafunzi kwa pointi za Division, kisha wastani
+
+ results.sort((a,b)=>{
+
+  const aPoints=typeof a.points==="number"?a.points:999;
+  const bPoints=typeof b.points==="number"?b.points:999;
+
+  if(aPoints!==bPoints)return aPoints-bPoints;
+
+  return b.average-a.average;
+
  });
 
- const classAverage=results.length?
-  totalAverage/results.length:0;
 
- const highestAverage=results.length?
-  results[0].average:0;
+ results.forEach((student,index)=>{
+
+  student.position=index+1;
+
+ });
+
+
+ // Takwimu za darasa
+
+ const divisionCounts={
+  "I":0,
+  "II":0,
+  "III":0,
+  "IV":0,
+  "0":0
+ };
+
+ results.forEach(student=>{
+
+  if(divisionCounts[student.division]!==undefined){
+
+   divisionCounts[student.division]++;
+
+  }
+
+ });
+
+
+ const totalAverage=results.reduce((sum,student)=>
+  sum+student.average,0
+ );
+
+ const classAverage=totalAverage/results.length;
+
+ const passed=results.filter(student=>
+  student.division!=="0"&&student.division!=="-"
+ ).length;
+
+ const passRate=(passed/results.length)*100;
+
 
  document.getElementById("examTitle").textContent=
-  exam?.name||"Examination Results";
+  (exam?.name||"EXAMINATION")+" RESULTS";
 
  document.getElementById("classTitle").textContent=
-  "Class: "+selectedClass;
+  "CLASS: "+selectedClass.toUpperCase();
+
+ document.getElementById("yearTitle").textContent=
+  "ACADEMIC YEAR: "+(exam?.academicYear||"");
+
 
  document.getElementById("studentCount").textContent=
   results.length;
 
+ document.getElementById("divisionOne").textContent=
+  divisionCounts["I"];
+
+ document.getElementById("divisionTwo").textContent=
+  divisionCounts["II"];
+
+ document.getElementById("divisionThree").textContent=
+  divisionCounts["III"];
+
+ document.getElementById("divisionFour").textContent=
+  divisionCounts["IV"];
+
+ document.getElementById("divisionZero").textContent=
+  divisionCounts["0"];
+
  document.getElementById("classAverage").textContent=
   classAverage.toFixed(2)+"%";
 
- document.getElementById("highestAverage").textContent=
-  highestAverage.toFixed(2)+"%";
+ document.getElementById("passRate").textContent=
+  passRate.toFixed(1)+"%";
 
- resultsTable.innerHTML="";
+
+ // Tengeneza vichwa vya jedwali
+
+ const head=document.getElementById("resultsHead");
+
+ head.innerHTML="";
+
+ const headerRow=document.createElement("tr");
+
+ const fixedHeaders=[
+  "POS",
+  "CANDIDATE / ADMISSION NO.",
+  "STUDENT NAME"
+ ];
+
+ fixedHeaders.forEach(name=>{
+
+  const th=document.createElement("th");
+  th.textContent=name;
+  headerRow.appendChild(th);
+
+ });
+
+
+ subjectNames.forEach(subject=>{
+
+  const th=document.createElement("th");
+  th.textContent=subject.toUpperCase();
+  headerRow.appendChild(th);
+
+ });
+
+
+ ["POINTS","DIVISION"].forEach(name=>{
+
+  const th=document.createElement("th");
+  th.textContent=name;
+  headerRow.appendChild(th);
+
+ });
+
+ head.appendChild(headerRow);
+
+
+ // Jaza matokeo
+
+ const body=document.getElementById("resultsBody");
+
+ body.innerHTML="";
 
  results.forEach(student=>{
 
   const tr=document.createElement("tr");
 
-  const values=[
-   student.position,
-   student.admissionNo||"-",
-   student.fullName||"",
-   student.total,
-   student.average.toFixed(2)+"%",
-   student.subjects
-  ];
 
-  values.forEach(value=>{
+  function addCell(value,className=""){
+
    const td=document.createElement("td");
    td.textContent=value;
+
+   if(className)td.className=className;
+
    tr.appendChild(td);
+
+  }
+
+
+  addCell(student.position);
+
+  addCell(student.admissionNo||"-");
+
+  addCell(student.fullName||"", "student-name");
+
+
+  student.subjectResults.forEach(subject=>{
+
+   let text="-";
+   let className="";
+
+   if(subject.score!==null){
+
+    text=subject.score.toFixed(0)+" "+subject.grade;
+    className="grade-"+subject.grade;
+
+   }
+
+   addCell(text,className);
+
   });
 
-  resultsTable.appendChild(tr);
+
+  addCell(student.points);
+
+  addCell(
+   student.division,
+   "division"
+  );
+
+
+  body.appendChild(tr);
 
  });
 
+
  resultsArea.style.display="block";
 
- showMessage("Results loaded successfully.","success");
+ showMessage(
+  "Matokeo yamepatikana kikamilifu.",
+  "success"
+ );
 
 }
 
