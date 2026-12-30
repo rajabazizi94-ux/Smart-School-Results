@@ -1,0 +1,819 @@
+
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Teacher Submissions | Smart School</title>
+
+<style>
+*{box-sizing:border-box}
+
+body{
+ margin:0;
+ padding:15px;
+ background:#f1f5f9;
+ font-family:Arial,sans-serif;
+ color:#172033;
+}
+
+.container{
+ max-width:1100px;
+ margin:auto;
+}
+
+header{
+ background:#142b4a;
+ color:white;
+ padding:20px;
+ border-radius:10px;
+ margin-bottom:18px;
+}
+
+header h2{margin:0 0 7px}
+
+.card{
+ background:white;
+ padding:17px;
+ border-radius:10px;
+ margin-bottom:16px;
+ box-shadow:0 2px 8px #0000000d;
+}
+
+.stats{
+ display:grid;
+ grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+ gap:12px;
+}
+
+.stat{
+ padding:16px;
+ background:#f8fafc;
+ border:1px solid #e2e8f0;
+ border-radius:8px;
+}
+
+.stat strong{
+ display:block;
+ font-size:25px;
+ margin-top:8px;
+ color:#17365d;
+}
+
+label{
+ display:block;
+ font-weight:bold;
+ margin-top:12px;
+}
+
+select,input,textarea{
+ width:100%;
+ padding:11px;
+ margin-top:6px;
+ border:1px solid #cbd5e1;
+ border-radius:6px;
+ font-size:14px;
+}
+
+textarea{
+ min-height:80px;
+ resize:vertical;
+}
+
+button{
+ border:0;
+ border-radius:6px;
+ padding:10px 14px;
+ color:white;
+ cursor:pointer;
+ margin:5px 5px 5px 0;
+ font-size:14px;
+}
+
+button:disabled{opacity:.6}
+
+.primary{background:#2563eb}
+.approve{background:#15803d}
+.return{background:#d97706}
+.back{background:#475569}
+
+.submission{
+ border:1px solid #dbe3ed;
+ border-radius:9px;
+ padding:15px;
+ margin-top:13px;
+}
+
+.submission h3{
+ margin:0 0 10px;
+ color:#17365d;
+}
+
+.details{
+ line-height:1.8;
+ font-size:14px;
+}
+
+.status{
+ display:inline-block;
+ padding:5px 9px;
+ border-radius:5px;
+ font-size:12px;
+ font-weight:bold;
+ background:#fef3c7;
+ color:#92400e;
+}
+
+.small{
+ font-size:13px;
+ color:#64748b;
+}
+
+.error{color:#dc2626}
+.success{color:#15803d}
+
+.empty{
+ padding:20px;
+ background:#f8fafc;
+ border-radius:8px;
+ text-align:center;
+}
+
+.actions{
+ margin-top:12px;
+ border-top:1px solid #e2e8f0;
+ padding-top:10px;
+}
+
+@media(max-width:600px){
+ body{padding:9px}
+ .card{padding:12px}
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<header>
+ <h2>SMART SCHOOL</h2>
+ <p>Teacher Submissions Management</p>
+ <small>Usimamizi na uthibitishaji wa alama za walimu</small>
+</header>
+
+<div class="card">
+ <h3>📊 Muhtasari wa Submissions</h3>
+
+ <div class="stats">
+
+  <div class="stat">
+   Submissions zinazosubiri
+   <strong id="pendingCount">0</strong>
+  </div>
+
+  <div class="stat">
+   Zilizoidhinishwa
+   <strong id="approvedCount">0</strong>
+  </div>
+
+  <div class="stat">
+   Zilizorejeshwa
+   <strong id="returnedCount">0</strong>
+  </div>
+
+  <div class="stat">
+   Jumla ya alama
+   <strong id="totalMarks">0</strong>
+  </div>
+
+ </div>
+</div>
+
+<div class="card">
+
+ <h3>🔍 Chuja Submissions</h3>
+
+ <label>Mtihani</label>
+ <select id="examFilter">
+  <option value="">Mitihani yote</option>
+ </select>
+
+ <label>Darasa</label>
+ <select id="classFilter">
+  <option value="">Madarasa yote</option>
+ </select>
+
+ <label>Somo</label>
+ <select id="subjectFilter">
+  <option value="">Masomo yote</option>
+ </select>
+
+ <label>Hali</label>
+ <select id="statusFilter">
+  <option value="pending">Zinazosubiri ukaguzi</option>
+  <option value="all">Hali zote</option>
+  <option value="approved">Zilizoidhinishwa</option>
+  <option value="returned">Zilizorejeshwa</option>
+ </select>
+
+ <button class="primary" id="refreshBtn">
+  Refresh Submissions
+ </button>
+
+ <p id="message"></p>
+
+</div>
+
+<div class="card">
+
+ <h3>📋 Orodha ya Submissions</h3>
+
+ <div id="submissionList" class="empty">
+  Inapakia submissions...
+ </div>
+
+</div>
+
+<button class="back" id="backBtn">
+ ← Rudi Dashboard
+</button>
+
+</div>
+
+<script type="module">
+
+import {auth,db} from "../firebase.js";
+
+import {
+ onAuthStateChanged,
+ signOut
+} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
+
+import {
+ doc,
+ getDoc,
+ getDocs,
+ collection,
+ updateDoc
+} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
+
+const examFilter=document.getElementById("examFilter");
+const classFilter=document.getElementById("classFilter");
+const subjectFilter=document.getElementById("subjectFilter");
+const statusFilter=document.getElementById("statusFilter");
+
+const submissionList=document.getElementById("submissionList");
+const message=document.getElementById("message");
+
+let currentUser=null;
+let allMarks=[];
+let teachers={};
+let exams={};
+let groups=[];
+
+onAuthStateChanged(auth,async(user)=>{
+
+ if(!user){
+  location.href="../index.html";
+  return;
+ }
+
+ currentUser=user;
+
+ await initialise();
+
+});
+
+async function initialise(){
+
+ try{
+
+  const adminSnap=await getDoc(
+   doc(db,"users",currentUser.uid)
+  );
+
+  if(
+   !adminSnap.exists() ||
+   adminSnap.data().role!=="admin" ||
+   adminSnap.data().active!==true
+  ){
+
+   alert("Huna ruhusa ya kufungua ukurasa huu.");
+
+   await signOut(auth);
+
+   location.href="../index.html";
+   return;
+
+  }
+
+  await loadData();
+
+ }catch(error){
+
+  showMessage("Tatizo: "+error.message,"error");
+
+ }
+
+}
+
+async function loadData(){
+
+ submissionList.innerHTML="Inapakia taarifa...";
+
+ try{
+
+  const [marksSnap,teachersSnap,examsSnap]=await Promise.all([
+
+   getDocs(collection(db,"marks")),
+   getDocs(collection(db,"teachers")),
+   getDocs(collection(db,"examinations"))
+
+  ]);
+
+  allMarks=[];
+  teachers={};
+  exams={};
+
+  marksSnap.forEach(d=>{
+   allMarks.push({
+    id:d.id,
+    ...d.data()
+   });
+  });
+
+  teachersSnap.forEach(d=>{
+   teachers[d.id]=d.data().fullName||"Mwalimu";
+  });
+
+  examsSnap.forEach(d=>{
+   exams[d.id]=d.data().name||"Mtihani";
+  });
+
+  buildFilters();
+  buildGroups();
+  updateStatistics();
+  renderSubmissions();
+
+ }catch(error){
+
+  submissionList.innerHTML=
+   '<div class="empty error">Imeshindikana kupakia: '+
+   escapeHtml(error.message)+'</div>';
+
+ }
+
+}
+
+function buildFilters(){
+
+ const examValues=[
+  ...new Set(allMarks.map(m=>m.examId).filter(Boolean))
+ ];
+
+ const classValues=[
+  ...new Set(allMarks.map(m=>m.className).filter(Boolean))
+ ];
+
+ const subjectValues=[
+  ...new Set(allMarks.map(m=>m.subjectName).filter(Boolean))
+ ];
+
+ setOptions(
+  examFilter,
+  examValues.map(id=>({
+   value:id,
+   text:exams[id]||id
+  })),
+  "Mitihani yote"
+ );
+
+ setOptions(
+  classFilter,
+  classValues.map(x=>({value:x,text:x})),
+  "Madarasa yote"
+ );
+
+ setOptions(
+  subjectFilter,
+  subjectValues.map(x=>({value:x,text:x})),
+  "Masomo yote"
+ );
+
+}
+
+function setOptions(select,items,defaultText){
+
+ const previous=select.value;
+
+ select.innerHTML="";
+
+ const first=document.createElement("option");
+ first.value="";
+ first.textContent=defaultText;
+ select.appendChild(first);
+
+ items.sort((a,b)=>a.text.localeCompare(b.text));
+
+ items.forEach(item=>{
+
+  const option=document.createElement("option");
+  option.value=item.value;
+  option.textContent=item.text;
+  select.appendChild(option);
+
+ });
+
+ if(items.some(x=>x.value===previous)){
+  select.value=previous;
+ }
+
+}
+
+function buildGroups(){
+
+ const map={};
+
+ allMarks.forEach(mark=>{
+
+  const status=mark.status||"legacy";
+
+  const key=[
+   mark.examId||"",
+   mark.className||"",
+   mark.subjectName||"",
+   mark.teacherUid||"",
+   status
+  ].join("|||");
+
+  if(!map[key]){
+
+   map[key]={
+    key,
+    examId:mark.examId||"",
+    className:mark.className||"",
+    subjectName:mark.subjectName||"",
+    teacherUid:mark.teacherUid||"",
+    status,
+    marks:[]
+   };
+
+  }
+
+  map[key].marks.push(mark);
+
+ });
+
+ groups=Object.values(map);
+
+}
+
+function updateStatistics(){
+
+ const pending=allMarks.filter(m=>
+  m.status==="pending"||m.status==="resubmitted"
+ ).length;
+
+ const approved=allMarks.filter(m=>
+  m.status==="approved"
+ ).length;
+
+ const returned=allMarks.filter(m=>
+  m.status==="returned"
+ ).length;
+
+ document.getElementById("pendingCount").textContent=pending;
+ document.getElementById("approvedCount").textContent=approved;
+ document.getElementById("returnedCount").textContent=returned;
+ document.getElementById("totalMarks").textContent=allMarks.length;
+
+}
+
+function renderSubmissions(){
+
+ const selectedExam=examFilter.value;
+ const selectedClass=classFilter.value;
+ const selectedSubject=subjectFilter.value;
+ const selectedStatus=statusFilter.value;
+
+ let filtered=groups.filter(group=>{
+
+  if(selectedExam&&group.examId!==selectedExam)return false;
+  if(selectedClass&&group.className!==selectedClass)return false;
+  if(selectedSubject&&group.subjectName!==selectedSubject)return false;
+
+  if(selectedStatus!=="all"){
+
+   if(selectedStatus==="pending"){
+
+    if(
+     group.status!=="pending" &&
+     group.status!=="resubmitted"
+    )return false;
+
+   }else if(group.status!==selectedStatus){
+
+    return false;
+
+   }
+
+  }
+
+  return true;
+
+ });
+
+ if(filtered.length===0){
+
+  submissionList.innerHTML=
+   '<div class="empty">Hakuna submissions zilizopatikana.</div>';
+
+  return;
+
+ }
+
+ filtered.sort((a,b)=>
+  String(b.examId).localeCompare(String(a.examId))
+ );
+
+ submissionList.innerHTML="";
+
+ filtered.forEach(group=>{
+
+  const card=document.createElement("div");
+  card.className="submission";
+
+  const statusText={
+   pending:"INASUBIRI UKAGUZI",
+   resubmitted:"IMEREJESHWA KWA UKAGUZI",
+   approved:"IMEIDHINISHWA",
+   returned:"IMERUDISHWA KWA MWALIMU",
+   legacy:"HAINA HALI YA SUBMISSION"
+  }[group.status]||group.status;
+
+  const teacherName=
+   teachers[group.teacherUid]||"Mwalimu hajapatikana";
+
+  const total=group.marks.length;
+
+  const scores=group.marks.reduce(
+   (sum,m)=>sum+Number(m.score||0),0
+  );
+
+  card.innerHTML=`
+
+   <h3>${escapeHtml(group.subjectName||"Somo")}</h3>
+
+   <div class="details">
+
+    <b>Mtihani:</b>
+    ${escapeHtml(exams[group.examId]||group.examId||"Haipo")}<br>
+
+    <b>Darasa:</b>
+    ${escapeHtml(group.className||"Haipo")}<br>
+
+    <b>Mwalimu:</b>
+    ${escapeHtml(teacherName)}<br>
+
+    <b>Idadi ya wanafunzi:</b>
+    ${total}<br>
+
+    <b>Jumla ya alama:</b>
+    ${scores}<br>
+
+    <b>Hali:</b>
+    <span class="status">${statusText}</span>
+
+   </div>
+
+   <div class="actions">
+
+    <button class="primary viewBtn">
+     Angalia Alama
+    </button>
+
+    ${
+     group.status==="pending"||
+     group.status==="resubmitted"
+     ? `
+       <button class="approve approveBtn">
+        Idhinisha Alama Zote
+       </button>
+
+       <button class="return returnBtn">
+        Rudisha kwa Mwalimu
+       </button>
+      `
+     :""
+    }
+
+   </div>
+
+   <div class="marksDetails" style="display:none"></div>
+
+  `;
+
+  card.querySelector(".viewBtn").addEventListener("click",()=>{
+
+   const details=card.querySelector(".marksDetails");
+
+   if(details.style.display==="block"){
+    details.style.display="none";
+    return;
+   }
+
+   showMarks(group,details);
+   details.style.display="block";
+
+  });
+
+  const approveBtn=card.querySelector(".approveBtn");
+
+  if(approveBtn){
+
+   approveBtn.addEventListener("click",async()=>{
+
+    const confirmed=confirm(
+     "Una uhakika unataka kuidhinisha alama za wanafunzi "+total+"?"
+    );
+
+    if(!confirmed)return;
+
+    await changeGroupStatus(
+     group,
+     "approved",
+     "",
+     approveBtn
+    );
+
+   });
+
+  }
+
+  const returnBtn=card.querySelector(".returnBtn");
+
+  if(returnBtn){
+
+   returnBtn.addEventListener("click",async()=>{
+
+    const reason=prompt(
+     "Andika sababu za kurudisha alama kwa mwalimu:"
+    );
+
+    if(reason===null)return;
+
+    if(!reason.trim()){
+
+     alert("Lazima uandike sababu ya marekebisho.");
+     return;
+
+    }
+
+    await changeGroupStatus(
+     group,
+     "returned",
+     reason.trim(),
+     returnBtn
+    );
+
+   });
+
+  }
+
+  submissionList.appendChild(card);
+
+ });
+
+}
+
+function showMarks(group,container){
+
+ let html=`
+
+ <div style="overflow-x:auto;margin-top:12px">
+
+ <table style="width:100%;border-collapse:collapse;font-size:13px">
+
+ <tr style="background:#eaf0f8">
+  <th style="padding:9px;border:1px solid #ddd">Na.</th>
+  <th style="padding:9px;border:1px solid #ddd">Jina</th>
+  <th style="padding:9px;border:1px solid #ddd">Admission No.</th>
+  <th style="padding:9px;border:1px solid #ddd">Alama</th>
+  <th style="padding:9px;border:1px solid #ddd">Jumla</th>
+ </tr>
+ `;
+
+ group.marks.sort((a,b)=>
+  String(a.fullName||"").localeCompare(String(b.fullName||""))
+ );
+
+ group.marks.forEach((mark,index)=>{
+
+  html+=`
+
+   <tr>
+    <td style="padding:9px;border:1px solid #ddd">${index+1}</td>
+    <td style="padding:9px;border:1px solid #ddd">${escapeHtml(mark.fullName||"")}</td>
+    <td style="padding:9px;border:1px solid #ddd">${escapeHtml(mark.admissionNo||"-")}</td>
+    <td style="padding:9px;border:1px solid #ddd">${escapeHtml(mark.score)}</td>
+    <td style="padding:9px;border:1px solid #ddd">${escapeHtml(mark.maxMarks)}</td>
+   </tr>
+
+  `;
+
+ });
+
+ html+="</table></div>";
+
+ container.innerHTML=html;
+
+}
+
+async function changeGroupStatus(group,newStatus,reason,button){
+
+ button.disabled=true;
+ button.textContent="Inahifadhi...";
+
+ try{
+
+  for(const mark of group.marks){
+
+   await updateDoc(
+    doc(db,"marks",mark.id),
+    {
+     status:newStatus,
+     correctionReason:reason,
+     reviewedBy:currentUser.uid,
+     reviewedAt:new Date(),
+     updatedAt:new Date()
+    }
+   );
+
+  }
+
+  showMessage(
+   newStatus==="approved"
+   ?"Alama zimeidhinishwa kikamilifu."
+   :"Alama zimerudishwa kwa mwalimu kwa marekebisho.",
+   "success"
+  );
+
+  await loadData();
+
+ }catch(error){
+
+  showMessage(
+   "Tatizo: "+error.message,
+   "error"
+  );
+
+  button.disabled=false;
+
+  button.textContent=
+   newStatus==="approved"
+   ?"Idhinisha Alama Zote"
+   :"Rudisha kwa Mwalimu";
+
+ }
+
+}
+
+function showMessage(text,type){
+
+ message.className=type;
+ message.textContent=text;
+
+}
+
+function escapeHtml(value){
+
+ return String(value??"").replace(/[&<>"']/g,char=>({
+
+  "&":"&amp;",
+  "<":"&lt;",
+  ">":"&gt;",
+  '"':"&quot;",
+  "'":"&#039;"
+
+ }[char]));
+
+}
+
+examFilter.addEventListener("change",renderSubmissions);
+classFilter.addEventListener("change",renderSubmissions);
+subjectFilter.addEventListener("change",renderSubmissions);
+statusFilter.addEventListener("change",renderSubmissions);
+
+document.getElementById("refreshBtn")
+.addEventListener("click",loadData);
+
+document.getElementById("backBtn")
+.addEventListener("click",()=>{
+ location.href="./dashboard.html";
+});
+
+</script>
+
+</body>
+</html>
