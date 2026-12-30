@@ -1,4 +1,5 @@
 
+
 <!DOCTYPE html>
 <html lang="sw">
 <head>
@@ -34,6 +35,7 @@ button{
  background:#2563eb;cursor:pointer;
  margin-top:15px;
 }
+button:disabled{opacity:.5;cursor:not-allowed}
 .subject-list{
  display:grid;
  grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
@@ -49,6 +51,11 @@ button{
 .success{color:#15803d}
 .error{color:#dc2626}
 .info{color:#64748b;font-size:13px}
+.notice{
+ padding:12px;background:#eff6ff;
+ border-radius:7px;margin-top:12px;
+ color:#1e40af;font-size:14px;
+}
 #savedDetails{
  padding:12px;background:#f8fafc;
  border-radius:7px;margin-top:12px;
@@ -75,9 +82,9 @@ button{
 <option value="">-- Chagua Darasa --</option>
 </select>
 
-<p class="info">
-Masomo yatakayoonekana ni yale yaliyosajiliwa kwenye darasa ulilochagua.
-</p>
+<div class="notice" id="curriculumInfo">
+Masomo yatachujwa kulingana na mtaala wa darasa husika.
+</div>
 </div>
 
 <div class="card">
@@ -90,7 +97,6 @@ Chagua kwanza mtihani na darasa.
 <button id="saveBtn" disabled>Hifadhi Masomo</button>
 
 <p id="message"></p>
-
 <div id="savedDetails"></div>
 </div>
 
@@ -119,11 +125,14 @@ const subjectList=document.getElementById("subjectList");
 const saveBtn=document.getElementById("saveBtn");
 const message=document.getElementById("message");
 const savedDetails=document.getElementById("savedDetails");
+const curriculumInfo=document.getElementById("curriculumInfo");
 
 let exams=[];
 let classes=[];
 let subjects=[];
+let students=[];
 let currentAdmin=null;
+let displayedSubjects=[];
 
 onAuthStateChanged(auth,async(user)=>{
 
@@ -145,7 +154,6 @@ onAuthStateChanged(auth,async(user)=>{
   }
 
   currentAdmin=user.uid;
-
   await loadData();
 
  }catch(error){
@@ -158,15 +166,24 @@ async function loadData(){
 
  try{
 
-  const [examSnap,classSnap,subjectSnap]=await Promise.all([
+  const [
+   examSnap,
+   classSnap,
+   subjectSnap,
+   studentSnap
+  ]=await Promise.all([
+
    getDocs(collection(db,"examinations")),
    getDocs(collection(db,"classes")),
-   getDocs(collection(db,"subjects"))
+   getDocs(collection(db,"subjects")),
+   getDocs(collection(db,"students"))
+
   ]);
 
   exams=[];
   classes=[];
   subjects=[];
+  students=[];
 
   examSnap.forEach(d=>{
    exams.push({id:d.id,...d.data()});
@@ -180,9 +197,21 @@ async function loadData(){
    subjects.push({id:d.id,...d.data()});
   });
 
-  exams.sort((a,b)=>(a.name||"").localeCompare(b.name||""));
-  classes.sort((a,b)=>(a.name||"").localeCompare(b.name||""));
-  subjects.sort((a,b)=>(a.name||"").localeCompare(b.name||""));
+  studentSnap.forEach(d=>{
+   students.push({id:d.id,...d.data()});
+  });
+
+  exams.sort((a,b)=>
+   (a.name||"").localeCompare(b.name||"")
+  );
+
+  classes.sort((a,b)=>
+   (a.name||"").localeCompare(b.name||"")
+  );
+
+  subjects.sort((a,b)=>
+   (a.name||"").localeCompare(b.name||"")
+  );
 
   examSelect.innerHTML=
    '<option value="">-- Chagua Mtihani --</option>'+
@@ -196,8 +225,10 @@ async function loadData(){
    '<option value="">-- Chagua Darasa --</option>';
 
  }catch(error){
+
   subjectList.innerHTML=
    "Imeshindwa kupakia taarifa: "+escapeHtml(error.message);
+
  }
 
 }
@@ -214,6 +245,7 @@ examSelect.addEventListener("change",()=>{
  saveBtn.disabled=true;
  savedDetails.innerHTML="";
  message.textContent="";
+ displayedSubjects=[];
 
  if(!examId)return;
 
@@ -224,13 +256,16 @@ examSelect.addEventListener("change",()=>{
  );
 
  classSelect.innerHTML+=availableClasses.map(c=>`
-  <option value="${c.id}">${escapeHtml(c.name)}</option>
+  <option value="${c.id}">
+   ${escapeHtml(c.name)}
+  </option>
  `).join("");
 
  classSelect.disabled=availableClasses.length===0;
 
  if(availableClasses.length===0){
-  subjectList.innerHTML="Hakuna madarasa yaliyowekwa kwenye mtihani huu.";
+  subjectList.innerHTML=
+   "Hakuna madarasa yaliyowekwa kwenye mtihani huu.";
  }
 
 });
@@ -239,30 +274,118 @@ classSelect.addEventListener("change",async()=>{
 
  message.textContent="";
  savedDetails.innerHTML="";
+ saveBtn.disabled=true;
+ displayedSubjects=[];
 
  const examId=examSelect.value;
  const classId=classSelect.value;
 
  if(!examId||!classId){
   subjectList.innerHTML="Chagua mtihani na darasa.";
-  saveBtn.disabled=true;
   return;
  }
 
  const selectedClass=classes.find(c=>c.id===classId);
 
- const classSubjects=subjects.filter(s=>
+ if(!selectedClass)return;
+
+ const formNumber=getFormNumber(selectedClass.name);
+
+ curriculumInfo.textContent=getCurriculumMessage(formNumber);
+
+ let classSubjects=subjects.filter(s=>
   Array.isArray(s.classes) &&
   s.classes.includes(selectedClass.name)
  );
 
+ /*
+  FORM I - III:
+  Masomo ya mtaala mpya wa 2023 pekee.
+ */
+
+ if([1,2,3].includes(formNumber)){
+
+  classSubjects=classSubjects.filter(s=>
+   s.curriculum==="new_2023"
+  );
+
+ }
+
+ /*
+  FORM IV:
+  Masomo ya zamani yanaendelea kutumika.
+  Masomo yaliyowekwa kama new_2023 hayatatumika hapa.
+ */
+
+ else if(formNumber===4){
+
+  classSubjects=classSubjects.filter(s=>
+   s.curriculum!=="new_2023"
+  );
+
+ }
+
+ /*
+  FORM V - VI:
+  Masomo yanachujwa kwa combination za wanafunzi
+  waliopo katika darasa husika.
+ */
+
+ else if([5,6].includes(formNumber)){
+
+  const classStudents=students.filter(st=>
+   normalise(st.className)===normalise(selectedClass.name)
+  );
+
+  const studentCombinationIds=[
+   ...new Set(
+    classStudents
+     .map(st=>st.combinationId)
+     .filter(Boolean)
+   )
+  ];
+
+  if(studentCombinationIds.length>0){
+
+   classSubjects=classSubjects.filter(s=>{
+
+    const subjectCombinationIds=
+     Array.isArray(s.combinationIds)
+      ? s.combinationIds
+      : [];
+
+    /*
+     Masomo yasiyo na combinationIds
+     yanaweza kuwa masomo ya pamoja/core.
+    */
+
+    if(subjectCombinationIds.length===0){
+     return true;
+    }
+
+    return subjectCombinationIds.some(id=>
+     studentCombinationIds.includes(id)
+    );
+
+   });
+
+  }
+
+ }
+
  if(classSubjects.length===0){
-  subjectList.innerHTML=
-   "Hakuna masomo yaliyosajiliwa kwa "+escapeHtml(selectedClass.name)+
-   ". Tafadhali sajili masomo kwanza kwenye Subjects Management.";
-  saveBtn.disabled=true;
+
+  subjectList.innerHTML=`
+   Hakuna masomo yanayolingana na ${escapeHtml(selectedClass.name)}.
+   <br><br>
+   Hakikisha masomo yamesajiliwa kwenye Subjects Management
+   na yamehusishwa na darasa au combination husika.
+  `;
+
   return;
  }
+
+ displayedSubjects=classSubjects;
 
  const recordId=examId+"_"+classId;
 
@@ -280,30 +403,49 @@ classSelect.addEventListener("change",async()=>{
 
   subjectList.innerHTML=`
    <h4>${escapeHtml(selectedClass.name)} - Chagua masomo</h4>
+
+   <p class="info">
+    Masomo ${classSubjects.length} yamepatikana.
+    Chagua masomo yatakayotumika kwenye mtihani.
+   </p>
+
    <div class="subject-list">
+
     ${classSubjects.map(s=>`
      <label class="subject-option">
+
       <input type="checkbox"
        value="${s.id}"
        ${savedIds.includes(s.id)?"checked":""}>
+
       <span>${escapeHtml(s.name)}</span>
+
      </label>
     `).join("")}
+
    </div>
   `;
 
   saveBtn.disabled=false;
 
   if(savedSnap.exists()){
+
    savedDetails.innerHTML=
     '<p class="success">Masomo ya darasa hili yalishahifadhiwa. Unaweza kuyabadilisha.</p>';
+
   }else{
+
    savedDetails.innerHTML="";
+
   }
 
  }catch(error){
-  subjectList.innerHTML="Tatizo: "+escapeHtml(error.message);
+
+  subjectList.innerHTML=
+   "Tatizo: "+escapeHtml(error.message);
+
   saveBtn.disabled=true;
+
  }
 
 });
@@ -316,34 +458,48 @@ saveBtn.addEventListener("click",async()=>{
  const exam=exams.find(e=>e.id===examId);
  const selectedClass=classes.find(c=>c.id===classId);
 
+ if(!exam||!selectedClass)return;
+
  const checked=[
-  ...subjectList.querySelectorAll('input[type="checkbox"]:checked')
+  ...subjectList.querySelectorAll(
+   'input[type="checkbox"]:checked'
+  )
  ];
 
  if(checked.length===0){
+
   message.className="error";
   message.textContent="Chagua angalau somo moja.";
+
   return;
  }
 
  const subjectIds=checked.map(x=>x.value);
 
  const subjectNames=subjectIds.map(id=>{
-  const s=subjects.find(x=>x.id===id);
+
+  const s=displayedSubjects.find(x=>x.id===id);
+
   return s?s.name:"";
+
  }).filter(Boolean);
 
  const recordId=examId+"_"+classId;
 
  const data={
+
   examId,
   examName:exam.name,
+
   classId,
   className:selectedClass.name,
+
   subjectIds,
   subjectNames,
+
   updatedAt:serverTimestamp(),
   updatedBy:currentAdmin
+
  };
 
  saveBtn.disabled=true;
@@ -361,8 +517,10 @@ saveBtn.addEventListener("click",async()=>{
   await setDoc(recordRef,data);
 
   message.className="success";
+
   message.textContent=
-   "Masomo ya "+selectedClass.name+" yamehifadhiwa kikamilifu.";
+   "Masomo ya "+selectedClass.name+
+   " yamehifadhiwa kikamilifu.";
 
   savedDetails.innerHTML=`
    <h4>Masomo yaliyohifadhiwa</h4>
@@ -370,23 +528,91 @@ saveBtn.addEventListener("click",async()=>{
   `;
 
  }catch(error){
+
   message.className="error";
-  message.textContent="Imeshindikana kuhifadhi: "+error.message;
+
+  message.textContent=
+   "Imeshindikana kuhifadhi: "+error.message;
+
  }finally{
+
   saveBtn.disabled=false;
   saveBtn.textContent="Hifadhi Masomo";
+
  }
 
 });
 
+function getFormNumber(className){
+
+ const value=String(className||"").toLowerCase();
+
+ const words={
+  "one":1,
+  "two":2,
+  "three":3,
+  "four":4,
+  "five":5,
+  "six":6
+ };
+
+ const match=value.match(/form\s*(one|two|three|four|five|six|[1-6])/i);
+
+ if(!match)return 0;
+
+ const part=match[1].toLowerCase();
+
+ if(words[part])return words[part];
+
+ return Number(part)||0;
+
+}
+
+function getCurriculumMessage(formNumber){
+
+ if([1,2,3].includes(formNumber)){
+
+  return "Mtaala mpya wa 2023: mfumo unaonyesha masomo yaliyosajiliwa kwa Form I–III.";
+
+ }
+
+ if(formNumber===4){
+
+  return "Form IV: mfumo unaendelea kutumia masomo ya zamani bila kuyabadilisha.";
+
+ }
+
+ if([5,6].includes(formNumber)){
+
+  return "Form V–VI: mfumo unaonyesha masomo yanayohusiana na combination za wanafunzi wa darasa hili.";
+
+ }
+
+ return "Masomo yatachujwa kulingana na usajili wa darasa husika.";
+
+}
+
+function normalise(value){
+
+ return String(value||"")
+  .trim()
+  .toLowerCase()
+  .replace(/\s+/g," ");
+
+}
+
 function escapeHtml(value){
+
  return String(value??"").replace(/[&<>"']/g,char=>({
+
   "&":"&amp;",
   "<":"&lt;",
   ">":"&gt;",
   '"':"&quot;",
   "'":"&#039;"
+
  }[char]));
+
 }
 
 </script>
